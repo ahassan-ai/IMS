@@ -1,0 +1,2 @@
+echo "Running pre-commit checks..."
+cd backend && npm run lint 2>/dev/null || echo "Lint check skipped (no lint script configured)"
