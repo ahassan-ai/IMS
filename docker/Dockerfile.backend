@@ -1,0 +1,20 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY backend/package.json backend/package-lock.json ./
+COPY backend/tsconfig*.json ./
+COPY backend/nest-cli.json ./
+COPY backend/apps ./apps
+COPY backend/libs ./libs
+RUN npm ci --no-audit --no-fund
+RUN npm run build
+
+FROM node:20-alpine AS runner
+RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./
+RUN npm prune --omit=dev --no-audit --no-fund && npm cache clean --force
+USER nodejs
+EXPOSE 3000
+CMD ["node", "dist/apps/api/main"]

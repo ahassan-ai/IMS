@@ -1,0 +1,600 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import {
+  ArrowLeft, ArrowRight, Save, Send, Play, Loader2, FileX, Paperclip,
+} from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
+import { Badge } from '@/components/ui/Badge';
+import { auditService } from '@/services/audit.service';
+import api from '@/services/api';
+
+const auditSchema = z.object({
+  title: z.string().min(1, 'validation.required'),
+  auditType: z.string().min(1, 'validation.required'),
+  programId: z.string().optional(),
+  departmentId: z.string().min(1, 'validation.required'),
+  projectId: z.string().optional(),
+  siteId: z.string().optional(),
+  location: z.string().optional(),
+  processArea: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  duration: z.string().optional(),
+  leadAuditorId: z.string().optional(),
+  scope: z.string().optional(),
+  objectives: z.string().optional(),
+  criteria: z.string().optional(),
+  checklistTemplate: z.string().optional(),
+  auditMethod: z.string().optional(),
+  auditee: z.string().optional(),
+  standardId: z.string().optional(),
+  clauses: z.string().optional(),
+});
+
+type AuditFormData = z.infer<typeof auditSchema>;
+
+interface Option { id: string; name: string; code?: string; fullName?: string; firstName?: string; lastName?: string; email?: string; }
+
+export default function AuditForm() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const queryClient = useQueryClient();
+  const isEdit = !!id;
+  const [auditorIds, setAuditorIds] = useState<string[]>([]);
+  const [auditeeIds, setAuditeeIds] = useState<string[]>([]);
+  const [saveAction, setSaveAction] = useState<'draft' | 'submit' | 'start' | ''>('');
+  const [nextStatus, setNextStatus] = useState<string>('');
+
+  const { data: programData, isLoading: loadingPrograms } = useQuery({
+    queryKey: ['audit-programs'],
+    queryFn: () => api.get('/audit-programs', { params: { limit: '100' } }).then(r => r.data),
+  });
+  const { data: deptData, isLoading: loadingDepts } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => api.get('/departments').then(r => r.data),
+  });
+  const { data: siteData } = useQuery({
+    queryKey: ['sites'],
+    queryFn: () => api.get('/sites').then(r => r.data),
+  });
+  const { data: userData, isLoading: loadingUsers } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => api.get('/users').then(r => r.data),
+  });
+  const { data: stdData } = useQuery({
+    queryKey: ['iso-standards'],
+    queryFn: () => api.get('/iso-standards').then(r => r.data),
+  });
+
+  const programs: Option[] = programData?.data || [];
+  const departments: Option[] = deptData?.data || deptData || [];
+  const sites: Option[] = siteData?.data || siteData || [];
+  const users: Option[] = userData?.data || userData || [];
+  const standards: Option[] = stdData?.data || stdData || [];
+
+  const { data: existing } = useQuery({
+    queryKey: ['audit', id],
+    queryFn: () => auditService.getById(id!),
+    enabled: isEdit,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<AuditFormData>({
+    resolver: zodResolver(auditSchema),
+  });
+
+  useEffect(() => {
+    if (existing) {
+      const e = existing as any;
+      reset({
+        title: e.title || '',
+        auditType: e.auditType || '',
+        programId: e.programId || '',
+        departmentId: e.departmentId || '',
+        projectId: e.projectId || '',
+        siteId: e.siteId || '',
+        location: e.location || '',
+        processArea: e.processArea || e.processId || '',
+        startDate: e.startDate ? e.startDate.split('T')[0] : '',
+        endDate: e.endDate ? e.endDate.split('T')[0] : '',
+        duration: e.duration ? String(e.duration) : '',
+        leadAuditorId: e.leadAuditorId || '',
+        scope: e.scope || '',
+        objectives: e.objectives || '',
+        criteria: e.criteria || '',
+        auditee: e.auditee || '',
+        standardId: e.standardId || '',
+        clauses: Array.isArray(e.clauses) ? e.clauses.map((c: any) => c.id || c).join(', ') : e.clauses || '',
+      });
+      if (e.auditors) setAuditorIds(e.auditors.map((a: any) => a.id));
+      if (e.auditees) setAuditeeIds(e.auditees.map((a: any) => a.id));
+    }
+  }, [existing, reset]);
+
+  const mutation = useMutation({
+    mutationFn: async (data: any) => {
+      if (isEdit) return auditService.update(id!, data);
+      return auditService.create(data);
+    },
+    onSuccess: (result: any) => {
+      toast.success(t('common.success'));
+      queryClient.invalidateQueries({ queryKey: ['audits'] });
+      navigate(`/audits/${result.auditNumber || result.data?.auditNumber || ''}`);
+    },
+    onError: () => toast.error(t('error.saveFailed')),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (status: string) => auditService.updateStatus(id!, status),
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      queryClient.invalidateQueries({ queryKey: ['audit', id] });
+      setNextStatus('');
+    },
+    onError: () => toast.error(t('error.updateFailed')),
+  });
+
+  const handleAdvanceStatus = () => {
+    if (!nextStatus || !isEdit) return;
+    statusMutation.mutate(nextStatus);
+  };
+
+  const handleGenerateNcr = () => {
+    if (!id) return;
+    navigate(`/ncrs/new?auditId=${id}`);
+  };
+
+  const onSubmit = (formData: AuditFormData) => {
+    const payload: any = {
+      title: formData.title,
+      auditType: formData.auditType,
+      programId: formData.programId || undefined,
+      departmentId: formData.departmentId,
+      projectId: formData.projectId || undefined,
+      siteId: formData.siteId || undefined,
+      location: formData.location || undefined,
+      processId: formData.processArea ? formData.processArea : undefined,
+      startDate: formData.startDate || undefined,
+      endDate: formData.endDate || undefined,
+      leadAuditorId: formData.leadAuditorId || undefined,
+      scope: formData.scope || undefined,
+      objectives: formData.objectives || undefined,
+      criteria: formData.criteria || undefined,
+      auditorIds: auditorIds.length > 0 ? auditorIds : undefined,
+      auditeeIds: auditeeIds.length > 0 ? auditeeIds : undefined,
+      clauseIds: formData.clauses ? formData.clauses.split(',').map(s => s.trim()).filter(Boolean) : undefined,
+      status: saveAction === 'submit' ? 'planned' : saveAction === 'start' ? 'in_progress' : 'draft',
+    };
+    mutation.mutate(payload);
+  };
+
+  const displayName = (u: Option) =>
+    u.fullName || [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || u.name;
+
+  const toggleAuditor = (uid: string) => {
+    setAuditorIds(prev => prev.includes(uid) ? prev.filter(x => x !== uid) : [...prev, uid]);
+  };
+  const toggleAuditee = (uid: string) => {
+    setAuditeeIds(prev => prev.includes(uid) ? prev.filter(x => x !== uid) : [...prev, uid]);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" onClick={() => navigate('/audits')} icon={<ArrowLeft className="h-4 w-4" />} />
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {isEdit ? t('auditManagement.editAudit') : t('auditManagement.newAudit')}
+            </h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{t('auditManagement.formSubtitle')}</p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6">
+              <div className="flex items-center gap-2 mb-5 pb-3 border-b-2 border-primary-500">
+                <span className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold">1</span>
+                <h2 className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
+                  {t('auditManagement.basicInfo')}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="form-group">
+                  <label className="form-label block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">{t('auditManagement.auditNumber')}</label>
+                  <input className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400" value={isEdit ? '' : 'AUD-2026-00##'} disabled />
+                </div>
+                <Select
+                  label={t('auditManagement.auditProgramYear')}
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    ...programs.map((p: any) => ({ value: p.id, label: `${p.name} (${p.year})` })),
+                  ]}
+                  {...register('programId')}
+                />
+                <div className="md:col-span-2">
+                  <Input
+                    label={t('auditManagement.auditTitle')}
+                    required
+                    placeholder={t('auditManagement.auditTitlePlaceholder')}
+                    error={errors.title?.message as string}
+                    {...register('title')}
+                  />
+                </div>
+                <Select
+                  label={t('auditManagement.auditType')}
+                  required
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    { value: 'ISO 9001 Internal Audit', label: t('auditType.iso9001Internal') },
+                    { value: 'ISO 14001 Internal Audit', label: t('auditType.iso14001Internal') },
+                    { value: 'ISO 45001 Internal Audit', label: t('auditType.iso45001Internal') },
+                    { value: 'Department Audit', label: t('auditType.department') },
+                    { value: 'Project Audit', label: t('auditType.project') },
+                    { value: 'Site Audit', label: t('auditType.site') },
+                    { value: 'Factory Audit', label: t('auditType.factory') },
+                    { value: 'Process Audit', label: t('auditType.process') },
+                    { value: 'Compliance Audit', label: t('auditType.compliance') },
+                    { value: 'Follow-up Audit', label: t('auditType.followUp') },
+                    { value: 'Thematic Audit', label: t('auditType.thematic') },
+                    { value: 'Special Audit', label: t('auditType.special') },
+                  ]}
+                  error={errors.auditType?.message as string}
+                  {...register('auditType')}
+                />
+                <Select
+                  label={t('auditManagement.relatedStandard')}
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    ...standards.map((s: any) => ({ value: s.id || s.name, label: s.name })),
+                  ]}
+                  {...register('standardId')}
+                />
+                <Input
+                  label={t('auditManagement.relatedClauses')}
+                  placeholder="8.1, 8.4, 8.5.1"
+                  {...register('clauses')}
+                />
+                <Select
+                  label={t('auditManagement.department')}
+                  required
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    ...departments.map((d: any) => ({ value: d.id, label: d.name })),
+                  ]}
+                  error={errors.departmentId?.message as string}
+                  {...register('departmentId')}
+                />
+                <Input
+                  label={t('auditManagement.project')}
+                  placeholder={t('common.none')}
+                  {...register('projectId')}
+                />
+                <Input
+                  label={t('auditManagement.siteLocation')}
+                  placeholder={t('auditManagement.siteLocationPlaceholder')}
+                  {...register('location')}
+                />
+                <Input
+                  label={t('auditManagement.processArea')}
+                  placeholder={t('auditManagement.processAreaPlaceholder')}
+                  {...register('processArea')}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6">
+              <div className="flex items-center gap-2 mb-5 pb-3 border-b-2 border-primary-500">
+                <span className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold">2</span>
+                <h2 className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
+                  {t('auditManagement.planningTeam')}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Input
+                  label={t('auditManagement.startDate')}
+                  type="date"
+                  {...register('startDate')}
+                />
+                <Select
+                  label={t('auditManagement.duration')}
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    { value: '4', label: t('auditDuration.halfDay') },
+                    { value: '8', label: t('auditDuration.fullDay') },
+                    { value: '16', label: t('auditDuration.twoDays') },
+                    { value: '24', label: t('auditDuration.threeDays') },
+                    { value: '40', label: t('auditDuration.oneWeek') },
+                  ]}
+                  {...register('duration')}
+                />
+                <Select
+                  label={t('auditManagement.leadAuditor')}
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    ...users.map((u: any) => ({ value: u.id, label: displayName(u) })),
+                  ]}
+                  {...register('leadAuditorId')}
+                />
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('auditManagement.auditorTeam')}
+                  </label>
+                  {loadingUsers ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {auditorIds.map(uid => {
+                          const u = users.find((x: any) => x.id === uid);
+                          return u ? (
+                            <Badge key={uid} variant="info">
+                              {displayName(u)}
+                              <button type="button" onClick={() => toggleAuditor(uid)} className="ml-1 hover:text-critical-600">×</button>
+                            </Badge>
+                          ) : null;
+                        })}
+                      </div>
+                      <select
+                        className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100"
+                        onChange={(e) => { if (e.target.value) { toggleAuditor(e.target.value); e.target.value = ''; } }}
+                      >
+                        <option value="">{t('auditManagement.addTeamMember')}</option>
+                        {users.filter((u: any) => !auditorIds.includes(u.id)).map((u: any) => (
+                          <option key={u.id} value={u.id}>{displayName(u)}</option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('auditManagement.auditees')}
+                  </label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {auditeeIds.map(uid => {
+                      const u = users.find((x: any) => x.id === uid);
+                      return u ? (
+                        <Badge key={uid} variant="purple">
+                          {displayName(u)}
+                          <button type="button" onClick={() => toggleAuditee(uid)} className="ml-1 hover:text-critical-600">×</button>
+                        </Badge>
+                      ) : null;
+                    })}
+                  </div>
+                  <select
+                    className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100"
+                    onChange={(e) => { if (e.target.value) { toggleAuditee(e.target.value); e.target.value = ''; } }}
+                  >
+                    <option value="">{t('auditManagement.addAuditee')}</option>
+                    {users.filter((u: any) => !auditeeIds.includes(u.id)).map((u: any) => (
+                      <option key={u.id} value={u.id}>{displayName(u)}</option>
+                    ))}
+                  </select>
+                </div>
+                <Select
+                  label={t('auditManagement.auditMethod')}
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    { value: 'Document Review + Interview + Observation', label: t('auditMethod.docReviewInterviewObs') },
+                    { value: 'Document Review Only', label: t('auditMethod.docReviewOnly') },
+                    { value: 'Physical Inspection', label: t('auditMethod.physicalInspection') },
+                    { value: 'Process Walkthrough', label: t('auditMethod.processWalkthrough') },
+                    { value: 'Remote/Virtual', label: t('auditMethod.remoteVirtual') },
+                  ]}
+                  {...register('auditMethod')}
+                />
+                <Input
+                  label={t('auditManagement.auditeeDepartment')}
+                  placeholder={t('auditManagement.auditeeDepartmentPlaceholder')}
+                  {...register('auditee')}
+                />
+                <div className="md:col-span-2">
+                  <Textarea
+                    label={t('auditManagement.scope')}
+                    rows={3}
+                    placeholder={t('auditManagement.scopePlaceholder')}
+                    {...register('scope')}
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Textarea
+                    label={t('auditManagement.objectives')}
+                    rows={3}
+                    placeholder={t('auditManagement.objectivesPlaceholder')}
+                    {...register('objectives')}
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Textarea
+                    label={t('auditManagement.criteria')}
+                    rows={3}
+                    placeholder={t('auditManagement.criteriaPlaceholder')}
+                    {...register('criteria')}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6">
+              <div className="flex items-center gap-2 mb-5 pb-3 border-b-2 border-primary-500">
+                <span className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold">3</span>
+                <h2 className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
+                  {t('auditManagement.checklistSetup')}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Select
+                  label={t('auditManagement.checklistTemplate')}
+                  options={[
+                    { value: '', label: t('common.selectPlaceholder') },
+                    { value: 'ISO 9001:2015 Full Audit Checklist', label: 'ISO 9001:2015' },
+                    { value: 'ISO 14001:2015 Environmental Checklist', label: 'ISO 14001:2015' },
+                    { value: 'ISO 45001:2018 OHS Checklist', label: 'ISO 45001:2018' },
+                    { value: 'Department Process Checklist', label: t('auditManagement.departmentProcess') },
+                  ]}
+                  {...register('checklistTemplate')}
+                />
+                <Select
+                  label={t('auditManagement.checklistApplicability')}
+                  options={[
+                    { value: '', label: t('auditManagement.applyAllSections') },
+                    { value: 'selective', label: t('auditManagement.selectSections') },
+                    { value: 'clauses', label: t('auditManagement.isoClausesOnly') },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6">
+              <div className="flex items-center gap-2 mb-5 pb-3 border-b-2 border-primary-500">
+                <span className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold">4</span>
+                <h2 className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
+                  {t('auditManagement.attachments')}
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  t('auditManagement.auditPlanDocument'),
+                  t('auditManagement.referenceProcedures'),
+                  t('auditManagement.previousAuditReport'),
+                  t('auditManagement.supportingDocuments'),
+                ].map((label) => (
+                  <div
+                    key={label}
+                    className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center cursor-pointer text-gray-400 hover:border-primary-500 transition-colors"
+                  >
+                    <Paperclip className="h-5 w-5 mx-auto mb-1" />
+                    <div className="text-xs">{label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-5 sticky top-4 space-y-4">
+              <h3 className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
+                {t('auditManagement.workflowActions')}
+              </h3>
+
+              <div className="flex flex-col gap-2">
+                <Button
+                  type="submit"
+                  onClick={() => setSaveAction('draft')}
+                  disabled={mutation.isPending}
+                  variant="outline"
+                  className="w-full justify-center"
+                  icon={mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                >
+                  {t('auditManagement.saveAsDraft')}
+                </Button>
+
+                <Button
+                  type="submit"
+                  onClick={() => setSaveAction('submit')}
+                  disabled={mutation.isPending}
+                  variant="primary"
+                  className="w-full justify-center"
+                  icon={mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                >
+                  {t('auditManagement.submitForScheduling')}
+                </Button>
+
+                <Button
+                  type="submit"
+                  onClick={() => setSaveAction('start')}
+                  disabled={mutation.isPending}
+                  variant="primary"
+                  className="w-full justify-center bg-ok-600 hover:bg-ok-700 border-ok-600"
+                  icon={mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                >
+                  {t('auditManagement.startExecution')}
+                </Button>
+              </div>
+
+              {isEdit && (
+                <div className="border-t dark:border-gray-700 pt-4">
+                  <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                    {t('auditManagement.advanceStatus')}
+                  </p>
+                  <select
+                    value={nextStatus}
+                    onChange={(e) => setNextStatus(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 mb-2"
+                  >
+                    <option value="">{t('auditManagement.selectNextStatus')}</option>
+                    <option value="planned">{t('audit.status.planned')}</option>
+                    <option value="in_progress">{t('audit.status.inProgress')}</option>
+                    <option value="completed">{t('audit.status.completed')}</option>
+                    <option value="cancelled">{t('audit.status.cancelled')}</option>
+                    <option value="on_hold">{t('audit.status.onHold')}</option>
+                  </select>
+                  <Button
+                    variant="secondary"
+                    className="w-full justify-center text-xs"
+                    icon={statusMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
+                    onClick={handleAdvanceStatus}
+                    disabled={!nextStatus || statusMutation.isPending}
+                  >
+                    {t('auditManagement.advanceStatus')}
+                  </Button>
+                </div>
+              )}
+
+              <div className="border-t dark:border-gray-700 pt-4">
+                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  {t('auditManagement.statusFlow')}
+                </p>
+                <div className="flex flex-col gap-[3px] text-xs text-gray-400">
+                  {[
+                    { key: 'draft', labelKey: 'audit.status.draft', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-slate-600 dark:text-slate-400', dot: 'bg-slate-400' },
+                    { key: 'planned', labelKey: 'audit.status.planned', bg: 'bg-blue-50 dark:bg-blue-900/30', text: 'text-blue-700 dark:text-blue-400', dot: 'bg-blue-500' },
+                    { key: 'in_progress', labelKey: 'audit.status.inProgress', bg: 'bg-orange-50 dark:bg-orange-900/30', text: 'text-orange-700 dark:text-orange-400', dot: 'bg-orange-500' },
+                    { key: 'completed', labelKey: 'audit.status.completed', bg: 'bg-green-50 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-400', dot: 'bg-green-600' },
+                    { key: 'closed', labelKey: 'audit.status.closed', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-slate-700 dark:text-slate-400', dot: 'bg-slate-500' },
+                  ].map((s, i) => (
+                    <div key={s.key}>
+                      <div className="flex items-center gap-1.5">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+                          {t(s.labelKey)}
+                        </span>
+                      </div>
+                      {i < 4 && <div className="pl-[10px] text-gray-300 dark:text-gray-600 text-xs leading-none">↓</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {isEdit && (
+                <div className="border-t dark:border-gray-700 pt-4">
+                  <Button variant="secondary" className="w-full justify-center text-xs" icon={<FileX className="h-3.5 w-3.5" />} onClick={handleGenerateNcr}>
+                    {t('auditManagement.generateNcr')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

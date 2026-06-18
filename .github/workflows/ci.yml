@@ -1,0 +1,83 @@
+name: IMS CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install Backend Dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Type-check Backend
+        working-directory: ./backend
+        run: npx tsc --noEmit
+
+      - name: Lint Backend
+        working-directory: ./backend
+        run: npm run lint
+
+      - name: Test Backend
+        working-directory: ./backend
+        run: npm test -- --no-coverage
+
+      - name: Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Type-check Frontend
+        working-directory: ./frontend
+        run: npx tsc --noEmit
+
+      - name: Lint Frontend
+        working-directory: ./frontend
+        run: npm run lint
+
+      - name: Build Frontend
+        working-directory: ./frontend
+        run: npm run build
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for hardcoded secrets
+        run: |
+          if grep -R "ims-super-secret-key-change-in-production" . --include="*.env*" --include="*.ps1" --include="*.cmd" --include="*.ts" --include="*.js"; then
+            echo "ERROR: Hardcoded JWT secret found"
+            exit 1
+          fi
+          echo "No hardcoded secrets found"
+
+  deploy:
+    needs: [lint-and-test, security-scan]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and Push Docker Images
+        run: |
+          docker compose -f docker/docker-compose.yml build
+
+      - name: Deploy to Production
+        run: |
+          echo "Deployment to production server"
+          # Add deployment script here

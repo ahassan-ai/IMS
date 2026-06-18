@@ -1,0 +1,25 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuditorsController } from './auditors.controller';
+import { AuditorsService } from './auditors.service';
+import { Auditor } from './entities/auditor.entity';
+import { AuditorCertification } from './entities/auditor-certification.entity';
+import { AuditorTrainingRecord } from './entities/auditor-training.entity';
+import { AuditorCompetenceRecord } from './entities/auditor-competence.entity';
+import { DepartmentsModule } from '../departments/departments.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      Auditor,
+      AuditorCertification,
+      AuditorTrainingRecord,
+      AuditorCompetenceRecord,
+    ]),
+    DepartmentsModule,
+  ],
+  controllers: [AuditorsController],
+  providers: [AuditorsService],
+  exports: [AuditorsService],
+})
+export class AuditorsModule {}
