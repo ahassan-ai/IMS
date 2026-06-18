@@ -1,5 +1,5 @@
 import { NestFactory, Reflector } from '@nestjs/core';
-import { ValidationPipe, Logger, ClassSerializerInterceptor } from '@nestjs/common';
+import { ValidationPipe, ClassSerializerInterceptor } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -8,15 +8,19 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { RequestLoggingInterceptor } from './common/interceptors/request-logging.interceptor';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor';
 import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware';
+import { ResponseTimeMiddleware } from './common/middleware/response-time.middleware';
+import { WinstonLogger } from './common/logger/winston-logger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const logger = new Logger('Bootstrap');
+  const app = await NestFactory.create(AppModule, {
+    logger: new WinstonLogger('Bootstrap'),
+  });
 
   app.setGlobalPrefix('api/v1');
 
   app.use(new CorrelationIdMiddleware().use.bind(new CorrelationIdMiddleware()));
+  app.use(new ResponseTimeMiddleware().use.bind(new ResponseTimeMiddleware()));
   app.use(cookieParser());
   app.use(compression());
 
@@ -39,6 +43,7 @@ async function bootstrap() {
   const isProduction = process.env.NODE_ENV === 'production';
   const corsOrigins = process.env.CORS_ORIGINS?.split(',').filter(Boolean);
   if (isProduction && !corsOrigins?.length) {
+    const logger = new WinstonLogger('Bootstrap');
     logger.warn('CORS_ORIGINS not set in production. CORS is disabled (same-origin only).');
   }
   app.enableCors({
@@ -74,7 +79,5 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  logger.log(`Application running on port ${port}`);
-  logger.log(`Swagger docs at http://localhost:${port}/api/docs`);
 }
 bootstrap();
