@@ -8,15 +8,6 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
-export interface ErrorResponse {
-  statusCode: number;
-  message: string;
-  error: string;
-  timestamp: string;
-  path: string;
-  requestId?: string;
-}
-
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
@@ -24,7 +15,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request & { requestId?: string }>();
+    const request = ctx.getRequest<Request & { correlationId?: string; requestId?: string }>();
 
     const status =
       exception instanceof HttpException
@@ -38,25 +29,25 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     const errorMessage = this.extractMessage(message);
 
-    const errorResponse: ErrorResponse = {
-      statusCode: status,
+    const errorResponse = {
+      success: false,
+      data: null,
       message: errorMessage,
-      error: exception instanceof HttpException
-        ? exception.name
-        : 'InternalServerError',
-      timestamp: new Date().toISOString(),
-      path: request.url,
-      requestId: request.requestId,
+      meta: {
+        timestamp: new Date().toISOString(),
+        path: request.url,
+        requestId: request.correlationId || request.requestId || '',
+      },
     };
 
     if (status >= 500) {
       this.logger.error(
-        `${request.method} ${request.url} ${status} - ${errorMessage}`,
+        `[${request.correlationId || request.requestId}] ${request.method} ${request.url} ${status} - ${errorMessage}`,
         exception instanceof Error ? exception.stack : undefined,
       );
     } else {
       this.logger.warn(
-        `${request.method} ${request.url} ${status} - ${errorMessage}`,
+        `[${request.correlationId || request.requestId}] ${request.method} ${request.url} ${status} - ${errorMessage}`,
       );
     }
 

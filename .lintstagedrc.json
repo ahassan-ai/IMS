@@ -1,4 +1,4 @@
 {
-  "backend/**/*.ts": ["cd backend && npm run lint"],
-  "frontend/**/*.{ts,tsx}": ["cd frontend && npm run lint"]
+  "backend/**/*.ts": ["npm --prefix backend run lint"],
+  "frontend/**/*.{ts,tsx}": ["npm --prefix frontend run lint"]
 }
