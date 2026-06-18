@@ -6,7 +6,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { IntegrationsService } from './integrations.service';
 import {
   SyncErpDto,
@@ -21,21 +21,29 @@ export class IntegrationsController {
   constructor(private integrationsService: IntegrationsService) {}
 
   @Post('erp/sync')
+  @ApiOperation({ summary: 'Sync data with ERP' })
+  @ApiResponse({ status: 200, description: 'ERP sync completed' })
   syncErp(@Body() dto: SyncErpDto) {
     return this.integrationsService.sync(dto);
   }
 
   @Post('erp/config')
+  @ApiOperation({ summary: 'Configure ERP integration' })
+  @ApiResponse({ status: 200, description: 'ERP configuration saved' })
   configureErp(@Body() dto: ConfigureErpDto) {
     return this.integrationsService.configure(dto);
   }
 
   @Get('erp/config')
+  @ApiOperation({ summary: 'Get ERP configuration' })
+  @ApiResponse({ status: 200, description: 'ERP configuration retrieved' })
   getErpConfig() {
     return this.integrationsService.getConfig();
   }
 
   @Get('erp/logs')
+  @ApiOperation({ summary: 'Get ERP integration logs' })
+  @ApiResponse({ status: 200, description: 'Integration logs retrieved' })
   getErpLogs(@Query() filter: IntegrationLogFilterDto) {
     return this.integrationsService.getLogs(filter);
   }

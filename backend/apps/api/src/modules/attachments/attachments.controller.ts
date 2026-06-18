@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AttachmentsService } from './attachments.service';
 import { UploadFileDto } from './dto/attachment.dto';
@@ -23,6 +23,8 @@ export class AttachmentsController {
   constructor(private attachmentsService: AttachmentsService) {}
 
   @Post('upload')
+  @ApiOperation({ summary: 'Upload an attachment' })
+  @ApiResponse({ status: 201, description: 'Attachment uploaded' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', {
     limits: {
@@ -34,6 +36,8 @@ export class AttachmentsController {
   }
 
   @Get(':id/download')
+  @ApiOperation({ summary: 'Download an attachment' })
+  @ApiResponse({ status: 200, description: 'File stream returned' })
   async download(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
     const result = await this.attachmentsService.download(id);
     res.set({
@@ -44,6 +48,8 @@ export class AttachmentsController {
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete an attachment' })
+  @ApiResponse({ status: 200, description: 'Attachment deleted' })
   remove(@Param('id') id: string) {
     return this.attachmentsService.remove(id);
   }

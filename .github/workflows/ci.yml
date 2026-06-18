@@ -6,8 +6,77 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  JWT_SECRET: ci-test-jwt-secret-key-min-32-chars-long!!
+  DB_DATABASE: ims_test
+  DB_USERNAME: postgres
+  DB_PASSWORD: postgres
+
 jobs:
-  lint-and-test:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ims_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Type-check
+        working-directory: ./backend
+        run: npx tsc --noEmit
+
+      - name: Lint
+        working-directory: ./backend
+        run: npm run lint
+
+      - name: Unit Tests
+        working-directory: ./backend
+        run: npm test -- --no-coverage
+
+      - name: E2E Tests
+        working-directory: ./backend
+        run: npx jest --testPathPattern='e2e-spec' --no-coverage
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          REDIS_URL: redis://localhost:6379
+
+      - name: Build
+        working-directory: ./backend
+        run: npm run build
+
+  frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,39 +86,25 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Install Backend Dependencies
-        working-directory: ./backend
-        run: npm ci
-
-      - name: Type-check Backend
-        working-directory: ./backend
-        run: npx tsc --noEmit
-
-      - name: Lint Backend
-        working-directory: ./backend
-        run: npm run lint
-
-      - name: Test Backend
-        working-directory: ./backend
-        run: npm test -- --no-coverage
-
-      - name: Install Frontend Dependencies
+      - name: Install Dependencies
         working-directory: ./frontend
         run: npm ci
 
-      - name: Type-check Frontend
+      - name: Type-check
         working-directory: ./frontend
         run: npx tsc --noEmit
 
-      - name: Lint Frontend
+      - name: Lint
         working-directory: ./frontend
         run: npm run lint
 
-      - name: Build Frontend
+      - name: Test
+        working-directory: ./frontend
+        run: npm test
+
+      - name: Build
         working-directory: ./frontend
         run: npm run build
 
@@ -66,18 +121,18 @@ jobs:
           fi
           echo "No hardcoded secrets found"
 
-  deploy:
-    needs: [lint-and-test, security-scan]
+  docker-build:
+    needs: [backend, frontend, security-scan]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and Push Docker Images
+      - name: Build Docker Images
         run: |
           docker compose -f docker/docker-compose.yml build
 
       - name: Deploy to Production
         run: |
-          echo "Deployment to production server"
+          echo "Deploy to production server"
           # Add deployment script here

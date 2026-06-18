@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Body, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { IsString, IsOptional, IsEmail } from 'class-validator';
 import { MailService } from './mail.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -39,16 +39,22 @@ export class MailController {
   constructor(private mailService: MailService) {}
 
   @Get('config')
+  @ApiOperation({ summary: 'Get mail configuration' })
+  @ApiResponse({ status: 200, description: 'Mail configuration retrieved' })
   async getConfig() {
     return this.mailService.getConfig();
   }
 
   @Post('configure')
+  @ApiOperation({ summary: 'Configure mail service' })
+  @ApiResponse({ status: 200, description: 'Mail service configured' })
   async configure() {
     return this.mailService.configure();
   }
 
   @Post('test')
+  @ApiOperation({ summary: 'Send test email' })
+  @ApiResponse({ status: 200, description: 'Test email sent' })
   async test(@Body() dto: TestMailDto) {
     await this.mailService.sendMail(
       dto.to,
@@ -59,6 +65,8 @@ export class MailController {
   }
 
   @Post('send')
+  @ApiOperation({ summary: 'Send an email' })
+  @ApiResponse({ status: 200, description: 'Email sent' })
   async send(@Body() dto: SendMailDto) {
     await this.mailService.sendMail(dto.to, dto.subject, dto.message);
     return { message: `Email sent to ${dto.to}` };
