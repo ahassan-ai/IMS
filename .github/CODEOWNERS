@@ -1,0 +1,17 @@
+# Default owners
+* @ims-platform/maintainers
+
+# Backend code
+/backend/ @ims-platform/backend-maintainers
+
+# Frontend code
+/frontend/ @ims-platform/frontend-maintainers
+
+# Docker & Infrastructure
+/docker/ @ims-platform/infra-maintainers
+
+# CI/CD
+.github/ @ims-platform/maintainers
+
+# Documentation
+/docs/ @ims-platform/maintainers
