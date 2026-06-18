@@ -19,3 +19,5 @@ Thumbs.db
 backups/
 docker-compose.override.yml
 *.tgz
+backend/hash.txt
+backend/logs/
