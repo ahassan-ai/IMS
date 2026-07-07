@@ -102,7 +102,9 @@ jobs:
 
       - name: Lint
         working-directory: ./frontend
-        run: npm run lint
+        # Fail the job if ESLint reports any errors. This enforces the
+        # `@typescript-eslint/no-unused-vars` rule in CI after local cleanup.
+        run: npm run lint --silent
 
       - name: Test
         working-directory: ./frontend
