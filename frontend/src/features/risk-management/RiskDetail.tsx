@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Edit, AlertTriangle, Plus } from 'lucide-react';
+import { ArrowLeft, Edit, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
@@ -9,14 +9,14 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import type { Risk } from '@/types';
 import { Modal } from '@/components/ui/Modal';
-import { Input } from '@/components/ui/Input';
+
 import toast from 'react-hot-toast';
 import { riskService } from '@/services/risk.service';
 
 export default function RiskDetail() {
   const { t } = useTranslation();
   const { id } = useParams();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const [risk, setRisk] = useState<Risk | null>(null);
   const [loading, setLoading] = useState(true);
   const [showEscalate, setShowEscalate] = useState(false);

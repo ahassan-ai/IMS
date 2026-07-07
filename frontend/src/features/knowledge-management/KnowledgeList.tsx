@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Eye, Edit, Trash2, BookOpen, Lightbulb, Award, Copy } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, BookOpen, Lightbulb, Copy } from 'lucide-react';
 import { clsx } from 'clsx';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
@@ -38,7 +38,7 @@ export default function KnowledgeList() {
   const [activeTab, setActiveTab] = useState('all');
   const [page, setPage] = useState(1);
   const limit = 25;
-  const { filters, setFilter, clearFilters } = useFilters();
+  const { filters, setFilter, clearFilters: _clearFilters } = useFilters();
 
   const tabs = [
     { key: 'all', label: t('common.all') },

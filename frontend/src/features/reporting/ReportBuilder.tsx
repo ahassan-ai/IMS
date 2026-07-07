@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, ArrowLeft, Plus, Trash2, GripVertical, Eye, Download, Clock, Mail } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Save, ArrowLeft, Plus, Trash2, GripVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -21,7 +21,7 @@ export default function ReportBuilder() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const isEdit = !!id;
 
   const [name, setName] = useState('');

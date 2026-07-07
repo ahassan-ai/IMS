@@ -26,7 +26,7 @@ interface OfflineState {
 
 export const useOfflineStore = create<OfflineState>()(
   persist(
-    (set, get) => ({
+    (set, _get) => ({
       isOnline: navigator.onLine,
       pendingQueue: [],
       lastSyncAt: null,

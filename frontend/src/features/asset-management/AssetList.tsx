@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,13 +18,7 @@ import type { Asset } from '@/types';
 import toast from 'react-hot-toast';
 import { assetManagementService } from '@/services/asset-management.service';
 
-const statusColors: Record<string, 'danger' | 'warning' | 'info' | 'success' | 'default'> = {
-  active: 'success',
-  inactive: 'default',
-  under_maintenance: 'warning',
-  retired: 'info',
-  lost: 'danger',
-};
+// statusColors removed (unused)
 
 export default function AssetList() {
   const { t } = useTranslation();

@@ -52,7 +52,7 @@ export default function DepartmentForm() {
   });
 
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<FormData>({ resolver: zodResolver(schema) });
-  const currentStatus = watch('isActive') || 'true';
+  const _currentStatus = watch('isActive') || 'true';
 
   useEffect(() => {
     if (existing) {

@@ -10,7 +10,7 @@ import { ArrowLeft, Save, Loader2, Upload, FileText, X, ArrowRight, BookOpen } f
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FormField } from '@/components/form/FormField';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import type { Department, User, Document } from '@/types';
 import { documentService } from '@/services/document.service';
@@ -60,7 +60,7 @@ export default function DocumentForm() {
     queryFn: () => authService.getProfile(),
   });
 
-  const [docStatus, setDocStatus] = useState<string>('');
+  const [_docStatus, _setDocStatus] = useState<string>('');
 
   useEffect(() => {
     if (id) {

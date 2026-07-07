@@ -20,16 +20,7 @@ import { useFilters } from '@/hooks/useFilters';
 
 import { auditProgramService } from '@/services/audit-program.service';
 import { departmentService } from '@/services/department.service';
-import type { AuditProgram, Department, User as AppUser } from '@/types';
-
-function getStatusBadgeVariant(status: string): 'info' | 'success' | 'warning' | 'default' {
-  switch (status) {
-    case 'active': return 'success';
-    case 'draft': return 'warning';
-    case 'completed': return 'info';
-    default: return 'default';
-  }
-}
+import type { AuditProgram, Department } from '@/types';
 
 export default function AuditProgramList() {
   const { t } = useTranslation();

@@ -1,13 +1,12 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Edit, BookOpen, Lightbulb, Award, Calendar, User, Tag, Building2, FileText, Globe } from 'lucide-react';
+import { ArrowLeft, Edit, BookOpen, Lightbulb, Award, Calendar, User, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { knowledgeManagementService } from '@/services/knowledge-management.service';
-import type { KnowledgeArticle } from '@/types';
+ 
 
 const typeConfig: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
   lesson_learned: { icon: <Lightbulb className="h-5 w-5" />, label: 'lessonLearned', color: 'text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20' },

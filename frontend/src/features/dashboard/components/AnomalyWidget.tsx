@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { predictiveAnalyticsService } from '@/services/predictive-analytics.service';
-import { AlertTriangle, AlertCircle, CheckCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle } from 'lucide-react';
 
 export function AnomalyWidget() {
   const { t } = useTranslation();

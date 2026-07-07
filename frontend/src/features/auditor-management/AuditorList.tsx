@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Badge } from '@/components/ui/Badge';
+ 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { BulkActionBar } from '@/components/ui/BulkActionBar';
 import { Pagination } from '@/components/ui/Pagination';
@@ -18,7 +18,6 @@ import { ImportButton } from '@/components/ui/ImportButton';
 
 import { useFilters } from '@/hooks/useFilters';
 import { auditorService } from '@/services/auditor.service';
-import type { Auditor } from '@/types';
 
 export default function AuditorList() {
   const { t } = useTranslation();

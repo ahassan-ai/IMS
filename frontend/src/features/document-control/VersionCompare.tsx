@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { documentService } from '@/services/document.service';
-import { clsx } from 'clsx';
+ 
 
 interface Version {
   id: string;

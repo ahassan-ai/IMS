@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowLeft, FileText, Users, User, AlertTriangle, Clock, ClipboardList, Paperclip, Activity, CheckSquare, ShieldAlert, RefreshCw, Calendar, Loader2, DoorOpen, DoorClosed } from 'lucide-react';
+import { ArrowLeft, FileText, AlertTriangle, Clock, ClipboardList, Paperclip, Activity, CheckSquare, ShieldAlert, RefreshCw, Calendar, Loader2, DoorOpen, DoorClosed, User } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
@@ -11,7 +11,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { auditService } from '@/services/audit.service';
 import { checklistService } from '@/services/checklist.service';
-import type { Audit, AuditRisk, AuditFollowUp, AuditActivityLog, AuditAgendaItem, Attachment, Finding, Ncr, Document, ChecklistSection, ChecklistQuestion, ChecklistTemplate } from '@/types';
+import type { Audit, AuditRisk, AuditFollowUp, AuditActivityLog, AuditAgendaItem, Attachment, Finding, Ncr, Document, ChecklistQuestion, ChecklistTemplate } from '@/types';
 import type { User as UserType } from '@/types';
 
 export default function AuditDetail() {
@@ -151,8 +151,8 @@ export default function AuditDetail() {
           </div>
           <Card title={t('auditManagement.auditorTeam')}>
             <div className="flex flex-wrap gap-4">
-                  {[leadAuditor && { initials: (leadAuditorName.charAt(0) || 'A').toUpperCase(), name: leadAuditorName, role: 'Lead Auditor', color: 'bg-blue-500' }, ...(auditDisplay.auditors || []).map((a: UserType) => ({ initials: (a.firstName?.charAt(0) || 'U').toUpperCase(), name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || 'Unknown', role: 'Auditor', color: 'bg-purple-500' }))].filter((x): x is { initials: string; name: string; role: string; color: string } => x != null).map((m, i) => (
-                <div key={m.name} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800/50 border dark:border-gray-800 rounded-lg px-4 py-3">
+                  {[leadAuditor && { initials: (leadAuditorName.charAt(0) || 'A').toUpperCase(), name: leadAuditorName, role: 'Lead Auditor', color: 'bg-blue-500' }, ...(auditDisplay.auditors || []).map((a: UserType) => ({ initials: (a.firstName?.charAt(0) || 'U').toUpperCase(), name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || 'Unknown', role: 'Auditor', color: 'bg-purple-500' }))].filter((x): x is { initials: string; name: string; role: string; color: string } => x != null).map((m, _i) => (
+                  <div key={m.name} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800/50 border dark:border-gray-800 rounded-lg px-4 py-3">
                   <div className={`w-9 h-9 rounded-full ${m.color} flex items-center justify-center text-white text-xs font-bold`}>{m.initials}</div>
                   <div>
                     <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{m.name}</p>
@@ -188,7 +188,7 @@ export default function AuditDetail() {
                   </tr>
                 </thead>
                 <tbody className="divide-y dark:divide-gray-800">
-                  {planItems.map((item, i: number) => (
+                  {planItems.map((item, _i: number) => (
                     <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                       <td className="px-4 py-3 font-mono text-xs text-gray-900 dark:text-gray-100">{item.startTime ? new Date(item.startTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : (item as AuditAgendaItem & { time?: string }).time || item.title}</td>
                       <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{item.description || (item as AuditAgendaItem & { activity?: string }).activity || item.title}</td>

@@ -1,9 +1,8 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, FileText, Download, Printer, AlertTriangle, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Download, Printer, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { auditService } from '@/services/audit.service';
 import type { Audit, User } from '@/types';
 

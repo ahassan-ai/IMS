@@ -49,7 +49,7 @@ export default function ProjectForm() {
   const departments: Department[] = Array.isArray(deptsData) ? deptsData : [];
 
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<FormData>({ resolver: zodResolver(schema) });
-  const currentStatus = watch('status') || 'active';
+  const _currentStatus = watch('status') || 'active';
 
   useEffect(() => {
     if (existing) {

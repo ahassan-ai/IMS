@@ -57,12 +57,12 @@ export const documentService = {
     return response.data;
   },
 
-  approve: async (id: string, data: { signature: string }) => {
+  approve: async (id: string, _data: { signature: string }) => {
     const response = await api.patch(`/documents/${id}/status`, { status: 'approved' });
     return response.data;
   },
 
-  reject: async (id: string, data: { reason: string }) => {
+  reject: async (id: string, _data: { reason: string }) => {
     const response = await api.patch(`/documents/${id}/status`, { status: 'draft' });
     return response.data;
   },

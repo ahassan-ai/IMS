@@ -76,7 +76,7 @@ export default function UserForm() {
   });
 
   const selectedRoleIds = watch('roleIds') || [];
-  const currentActive = watch('isActive');
+  const _currentActive = watch('isActive');
 
   useEffect(() => {
     if (existing) {
@@ -123,7 +123,7 @@ export default function UserForm() {
     mutationFn: (formData: FormData) => {
       const data = formData as { email: string; password?: string; firstName: string; lastName: string; jobTitle?: string; departmentId?: string; siteId?: string; phone?: string; isActive?: boolean; roleIds?: string[] };
       if (isEdit && !data.password) {
-        const { password, ...rest } = data;
+        const { password: _password, ...rest } = data;
         return userService.update(id!, rest);
       }
       if (isEdit) return userService.update(id!, data);

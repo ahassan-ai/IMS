@@ -19,7 +19,7 @@ interface UseFiltersReturn {
 export function useFilters(
   options: UseFiltersOptions = {},
 ): UseFiltersReturn {
-  const { initialFilters = {}, resetPageOnChange = true } = options;
+  const { initialFilters = {}, resetPageOnChange: _resetPageOnChange = true } = options;
   const [filters, setFilters] = useState<Record<string, string>>(initialFilters);
 
   const setFilter = useCallback(

@@ -6,10 +6,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Save, ArrowRight, Loader2, BookOpen } from 'lucide-react';
+import { ArrowLeft, Save, ArrowRight, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/form/FormField';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+ 
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import { ncrService } from '@/services/ncr.service';
 import { auditService } from '@/services/audit.service';
@@ -43,7 +43,7 @@ export default function NcrForm() {
   const isEdit = !!id;
   const [nextStatus, setNextStatus] = useState<string>('');
 
-  const { data: ncr, isLoading: loadingNcr } = useQuery({
+  const { data: ncr, isLoading: _loadingNcr } = useQuery({
     queryKey: ['ncr', id],
     queryFn: () => ncrService.getById(id!),
     enabled: isEdit,
@@ -134,7 +134,7 @@ export default function NcrForm() {
   const clausesList = toArray<IsoClause>(clauses);
   const usersList = toArray<User>(users);
 
-  const ncrStatus = ncr?.status;
+  const _ncrStatus = ncr?.status;
 
   const statusFlow = [
     { key: 'issued', labelKey: 'ncr.status.issued', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-slate-600 dark:text-slate-400', dot: 'bg-slate-400' },

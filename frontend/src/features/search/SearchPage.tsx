@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useUIStore } from '@/stores/uiStore';
 import { searchService } from '@/services/search.service';
-import type { SearchResult, SearchResponse } from '@/types';
+import type { SearchResponse } from '@/types';
 
 const TYPE_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string }> = {
   audit: { label: 'Audits', icon: FileText, color: 'text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/30' },

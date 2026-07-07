@@ -9,12 +9,11 @@ import { clsx } from 'clsx';
 
 interface ImportButtonProps {
   entityType: string;
-  className?: string;
   label?: string;
   onSuccess?: () => void;
 }
 
-export function ImportButton({ entityType, className: _className, label, onSuccess }: ImportButtonProps) {
+export function ImportButton({ entityType, label, onSuccess }: ImportButtonProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);

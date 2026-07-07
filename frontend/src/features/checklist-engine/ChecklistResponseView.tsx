@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Check, X, Minus, Camera, FileText } from 'lucide-react';
+import { ArrowLeft, Check, X, Minus, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { checklistService } from '@/services/checklist.service';

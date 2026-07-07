@@ -8,7 +8,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Save, ArrowRight, Loader2, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+ 
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import { FormField } from '@/components/form/FormField';
 import { riskService } from '@/services/risk.service';
@@ -103,7 +103,7 @@ export default function RiskForm() {
     label: d.name,
   }));
 
-  const riskStatus = risk?.status;
+  const _riskStatus = risk?.status;
 
   const statusFlow = [
     { key: 'identified', labelKey: 'risk.status.identified', bg: 'bg-red-50 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-400', dot: 'bg-red-500' },

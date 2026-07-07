@@ -6,15 +6,14 @@ import {
   Mail, Phone, MapPin, Calendar, Building2, Briefcase, BadgeCheck,
   Camera, Loader2, Pencil, Shield, Clock, FileCheck, Search,
   TrendingUp, Award, Activity, CheckCircle, XCircle, AlertCircle,
-  Upload, X,
+  
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { KpiCard } from '@/components/ui/KpiCard';
 import { useAuth } from '@/hooks/useAuth';
-import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
+import { Skeleton } from '@/components/ui/Skeleton';
 import toast from 'react-hot-toast';
 import api from '@/services/api';
 import { clsx } from 'clsx';

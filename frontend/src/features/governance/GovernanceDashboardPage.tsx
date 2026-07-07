@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { governanceService } from '@/services/governance.service';
-import { ShieldCheck, FileSearch, CheckCircle, AlertTriangle, Activity, Fingerprint, Database, Lock } from 'lucide-react';
+import { ShieldCheck, FileSearch, CheckCircle, Activity, Fingerprint, Database, Lock } from 'lucide-react';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { PageHeader } from '@/components/layout/PageHeader';
 
@@ -25,7 +25,7 @@ function StatCard({ title, value, sub, icon: Icon, color }: {
 function DimensionScore({ label, score, total, detail }: {
   label: string; score: number; total: number; detail: string;
 }) {
-  const degree = Math.min(180 + (score / 100) * 180, 360);
+  const _degree = Math.min(180 + (score / 100) * 180, 360);
   return (
     <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
       <div className="flex items-center justify-between mb-2">

@@ -6,7 +6,6 @@ import { clsx } from 'clsx';
 
 interface VoiceAssistantProps {
   onTranscript: (text: string) => void;
-  onResponse?: (text: string) => void;
   isProcessing: boolean;
 }
 
@@ -54,7 +53,7 @@ interface SpeechRecognitionErrorEvent {
   message?: string;
 }
 
-export function VoiceAssistant({ onTranscript, onResponse, isProcessing }: VoiceAssistantProps) {
+export function VoiceAssistant({ onTranscript, isProcessing }: VoiceAssistantProps) {
   const { t, i18n } = useTranslation();
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -126,19 +125,6 @@ export function VoiceAssistant({ onTranscript, onResponse, isProcessing }: Voice
     setIsListening(false);
     setInterimText('');
   }, []);
-
-  const speakResponse = useCallback((text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
-    utterance.rate = 1;
-    utterance.pitch = 1;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
-  }, [i18n.language]);
 
   const stopSpeaking = useCallback(() => {
     window.speechSynthesis?.cancel();

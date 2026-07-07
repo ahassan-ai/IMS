@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, Save, ArrowRight, Loader2, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/form/FormField';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import type { Audit, IsoClause, Department, User, Finding, Document as AppDocument } from '@/types';
 import { findingService } from '@/services/finding.service';
@@ -103,7 +103,7 @@ export default function FindingForm() {
   const onSubmit = async (formData: FormData) => {
     try {
       if (isEdit) {
-        const { auditId, ...rest } = formData;
+        const { auditId: _auditId, ...rest } = formData;
         await findingService.update(id!, rest as Partial<Finding>);
       } else {
         await findingService.create(formData as Partial<Finding>);
@@ -116,7 +116,7 @@ export default function FindingForm() {
     }
   };
 
-  const findingStatus = finding?.status;
+  const _findingStatus = finding?.status;
 
   const statusFlow = [
     { key: 'open', labelKey: 'finding.status.open', bg: 'bg-red-50 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-400', dot: 'bg-red-500' },

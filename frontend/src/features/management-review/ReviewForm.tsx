@@ -10,7 +10,6 @@ import { ArrowLeft, Save, Loader2, ArrowRight, BookOpen } from 'lucide-react';
 import { FormField } from '@/components/form/FormField';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import { managementReviewService } from '@/services/management-review.service';
 import { userService } from '@/services/user.service';
@@ -121,7 +120,7 @@ export default function ReviewForm() {
     }
   };
 
-  const reviewStatus = review?.status;
+  const _reviewStatus = review?.status;
 
   const statusFlow = [
     { key: 'draft', labelKey: 'managementReview.draft', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-slate-600 dark:text-slate-400', dot: 'bg-slate-400' },

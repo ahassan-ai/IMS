@@ -10,9 +10,8 @@ import { ArrowLeft, ArrowRight, Save, Loader2, Search, X, BookOpen, Plus, Trash2
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/form/FormField';
 import { Badge } from '@/components/ui/Badge';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
-import type { AuditProgram, AuditCriteriaType } from '@/types';
+import type { AuditProgram } from '@/types';
 import { auditProgramService } from '@/services/audit-program.service';
 import api from '@/services/api';
 
@@ -215,7 +214,7 @@ export default function AuditProgramForm() {
     statusMutation.mutate(nextStatus);
   };
 
-  const [currentStatus, setCurrentStatus] = useState('draft');
+  const [_currentStatus, _setCurrentStatus] = useState('draft');
 
   const onSubmit = async (formData: ProgramFormData) => {
     if (selectedDepts.length === 0) {

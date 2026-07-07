@@ -19,7 +19,7 @@ export default function ChecklistTemplateList() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const limit = 25;
-  const { filters, setFilter, clearFilters } = useFilters();
+  const { filters, setFilter, clearFilters: _clearFilters } = useFilters();
 
   const queryParams = {
     ...filters,
@@ -36,7 +36,7 @@ export default function ChecklistTemplateList() {
   const items = data?.data || [];
   const total = data?.meta?.total || 0;
 
-  const filterFields = [
+  const _filterFields = [
     { key: 'isActive', label: 'All Statuses', type: 'select' as const, options: [
       { value: 'true', label: 'Active' },
       { value: 'false', label: 'Inactive' },
@@ -66,15 +66,7 @@ export default function ChecklistTemplateList() {
     deleteMutation.mutate(id);
   };
 
-  const handleFilterChange = useCallback((key: string, value: string) => {
-    setFilter(key, value);
-    setPage(1);
-  }, [setFilter]);
-
-  const handleFilterClear = useCallback(() => {
-    clearFilters();
-    setPage(1);
-  }, [clearFilters]);
+  
 
   const handleSearch = useCallback((value: string) => {
     setFilter('search', value);
@@ -112,7 +104,7 @@ export default function ChecklistTemplateList() {
         filters={
           <div className="flex items-center gap-2">
             {Object.keys(filters).filter(k => k !== 'search').length > 0 && (
-              <button onClick={handleFilterClear} className="text-xs text-primary-600 hover:underline whitespace-nowrap">{t('common.clear')}</button>
+              <button onClick={_clearFilters} className="text-xs text-primary-600 hover:underline whitespace-nowrap">{t('common.clear')}</button>
             )}
           </div>
         }

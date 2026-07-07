@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, AlertTriangle, TrendingUp, Loader2, RefreshCw } from 'lucide-react';
+import { Activity, TrendingUp, Loader2, RefreshCw } from 'lucide-react';
 import { clsx } from 'clsx';
 import { aiService } from '@/services/ai.service';
 import { ncrService } from '@/services/ncr.service';

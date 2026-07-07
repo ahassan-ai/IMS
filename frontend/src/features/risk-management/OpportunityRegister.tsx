@@ -11,7 +11,7 @@ import { riskService } from '@/services/risk.service';
 
 export default function OpportunityRegister() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,7 +35,7 @@ export default function OpportunityRegister() {
           { key: 'department', header: t('risk.department') },
           { key: 'identifiedBy', header: t('common.identifiedBy'), render: (item) => item.identifiedBy?.fullName || item.identifiedById },
           { key: 'identifiedDate', header: t('common.date') },
-          { key: 'actions', header: t('common.actions'), render: (item) => (
+          { key: 'actions', header: t('common.actions'), render: (_item) => (
             <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
               <button className="p-1 text-gray-400 hover:text-primary-600"><Eye className="h-4 w-4" /></button>
               <button className="p-1 text-gray-400 hover:text-primary-600"><Edit className="h-4 w-4" /></button>

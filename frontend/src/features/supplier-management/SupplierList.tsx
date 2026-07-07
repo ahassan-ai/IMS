@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,7 +17,7 @@ import type { Supplier } from '@/types';
 import toast from 'react-hot-toast';
 import { supplierService } from '@/services/supplier.service';
 
-const statusColors: Record<string, 'danger' | 'warning' | 'info' | 'success' | 'default'> = {
+const _statusColors: Record<string, 'danger' | 'warning' | 'info' | 'success' | 'default'> = {
   pending: 'warning',
   approved: 'success',
   suspended: 'danger',

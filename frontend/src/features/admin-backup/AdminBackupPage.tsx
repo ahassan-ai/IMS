@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Download, Trash2, RotateCcw, Plus, Clock, Database, HardDrive, RefreshCw } from 'lucide-react';
@@ -14,7 +13,7 @@ import { Pagination } from '@/components/ui/Pagination';
 type TabId = 'backups' | 'schedule';
 
 export default function AdminBackupPage() {
-  const { t } = useTranslation();
+  
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabId>('backups');
   const [page, setPage] = useState(1);

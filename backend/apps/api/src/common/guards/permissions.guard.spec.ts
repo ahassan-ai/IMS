@@ -37,7 +37,7 @@ describe('PermissionsGuard', () => {
     const mockContext = {
       getHandler: jest.fn(),
       getClass: jest.fn(),
-      switchToHttp: () => ({ getRequest: () => ({ user: { permissions: ['read', 'write', 'delete'] } }) }),
+      switchToHttp: () => ({ getRequest: () => ({ user: { permissions: ['read:write', 'other:action'] } }) }),
     } as unknown as ExecutionContext;
 
     expect(guard.canActivate(mockContext)).toBe(true);
@@ -52,7 +52,7 @@ describe('PermissionsGuard', () => {
       switchToHttp: () => ({ getRequest: () => ({ user: { permissions: ['read'] } }) }),
     } as unknown as ExecutionContext;
 
-    expect(guard.canActivate(mockContext)).toBe(false);
+    expect(() => guard.canActivate(mockContext)).toThrow(ForbiddenException);
   });
 
   it('should throw ForbiddenException when no user', () => {

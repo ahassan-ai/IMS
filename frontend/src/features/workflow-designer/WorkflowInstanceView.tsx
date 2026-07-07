@@ -2,19 +2,19 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Play, Square, CheckSquare, GitBranch, AlertCircle, Clock, User, MessageSquare } from 'lucide-react';
+import { ArrowRight, Play, Square, CheckSquare, GitBranch, Clock, User, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 import { Modal } from '@/components/ui/Modal';
 import { workflowDesignerService } from '@/services/workflow-designer.service';
-import type { WorkflowInstance, WorkflowTransition } from '@/types';
+import type { WorkflowTransition } from '@/types';
 import toast from 'react-hot-toast';
 
 export default function WorkflowInstanceView() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const [showTransitionModal, setShowTransitionModal] = useState(false);
   const [selectedTransition, setSelectedTransition] = useState<WorkflowTransition | null>(null);
   const [comment, setComment] = useState('');

@@ -10,9 +10,7 @@ import {
   ArrowLeft, ArrowRight, Save, Send, Play, Loader2, FileX, Paperclip, BookOpen, Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { Badge } from '@/components/ui/Badge';
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import { FormField } from '@/components/form/FormField';
 import { auditService } from '@/services/audit.service';
@@ -57,11 +55,11 @@ export default function AuditForm() {
   const [nextStatus, setNextStatus] = useState<string>('');
   const [pendingFiles, setPendingFiles] = useState<{ label: string; file: File }[]>([]);
 
-  const { data: programData, isLoading: loadingPrograms } = useQuery({
+  const { data: programData, isLoading: _loadingPrograms } = useQuery({
     queryKey: ['audit-programs'],
     queryFn: () => api.get('/audit-programs', { params: { limit: '100' } }).then(r => r.data),
   });
-  const { data: deptData, isLoading: loadingDepts } = useQuery({
+  const { data: deptData, isLoading: _loadingDepts } = useQuery({
     queryKey: ['departments'],
     queryFn: () => api.get('/departments').then(r => r.data),
   });
@@ -80,7 +78,7 @@ export default function AuditForm() {
 
   const programs = (programData?.data || []) as AuditProgram[];
   const departments = (deptData?.data || deptData || []) as Department[];
-  const sites = (siteData?.data || siteData || []) as Site[];
+  const _sites = (siteData?.data || siteData || []) as Site[];
   const users = (userData?.data || userData || []) as User[];
   const standards = (stdData?.data || stdData || []) as IsoStandardRef[];
 
@@ -96,7 +94,7 @@ export default function AuditForm() {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting: _isSubmitting },
   } = useForm<AuditFormData>({
     resolver: zodResolver(auditSchema),
   });

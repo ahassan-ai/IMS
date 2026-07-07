@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Clock, Mail, Calendar, Play, CheckCircle, XCircle, MessageCircle } from 'lucide-react';
-import { clsx } from 'clsx';
+import { Plus, Trash2, Clock, Mail, MessageCircle } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -23,7 +22,7 @@ const CRON_PRESETS = [
 
 export default function ScheduledReports() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const prefillDefId = searchParams.get('reportDefId');

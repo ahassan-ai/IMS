@@ -25,7 +25,7 @@ export default function SupplierDetail() {
 
   if (loading || !supplier) return <div className="p-8 text-center text-gray-500">{t('common.loading')}</div>;
 
-  const scoreColors: Record<string, 'danger' | 'warning' | 'info' | 'success'> = {
+  const _scoreColors: Record<string, 'danger' | 'warning' | 'info' | 'success'> = {
     high: 'success', medium: 'warning', low: 'danger',
   };
 

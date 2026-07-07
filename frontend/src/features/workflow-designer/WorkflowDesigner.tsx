@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight, Save, Plus, Trash2, Settings, Type, CheckSquare,
-  GitBranch, Play, Square, AlertCircle, GripVertical,
+  GitBranch, Play, Square, GripVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -205,7 +205,7 @@ export default function WorkflowDesigner() {
     if (!draggingNode) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    const _rect = canvas.getBoundingClientRect();
     setNodes((prev) =>
       prev.map((n) =>
         n.id === draggingNode
@@ -261,7 +261,7 @@ export default function WorkflowDesigner() {
     setConnectingFrom(nodeId);
   };
 
-  const completeConnection = (nodeId: string) => {
+  const _completeConnection = (nodeId: string) => {
     if (!connectingFrom || connectingFrom === nodeId) {
       setConnectingFrom(null);
       return;
@@ -291,7 +291,7 @@ export default function WorkflowDesigner() {
 
   const getNodeById = (nodeId: string) => nodes.find((n) => n.id === nodeId);
 
-  const getStageIcon = (type: string) => {
+  const _getStageIcon = (type: string) => {
     const stageType = STAGE_TYPES.find((st) => st.value === type);
     if (!stageType) return <CheckSquare className="w-4 h-4" />;
     const Icon = stageType.icon;
@@ -730,7 +730,7 @@ export default function WorkflowDesigner() {
   );
 }
 
-function Badge({ status, type }: { status: string; type: string }) {
+function Badge({ status, type: _type }: { status: string; type: string }) {
   const colors: Record<string, string> = {
     draft: 'bg-gray-100 text-gray-800',
     active: 'bg-green-100 text-green-800',

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { User, Palette, Shield, Bell, Settings as SettingsIcon, Mail, ArrowLeft, Camera, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { useAuthStore } from '@/stores/authStore';
 import { authService } from '@/services/auth.service';
-import { systemSettingsService, type SystemSettingsData, type SmtpSettingsData } from '@/services/system-settings.service';
+import { systemSettingsService } from '@/services/system-settings.service';
 import api from '@/services/api';
 
 const SETTINGS_KEY = 'ims-settings';

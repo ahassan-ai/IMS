@@ -15,7 +15,7 @@ const complianceVariants: Record<string, 'success' | 'warning' | 'danger' | 'def
 
 export default function ComplianceObligations() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const [obligations, setObligations] = useState<ComplianceObligation[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,7 +42,7 @@ export default function ComplianceObligations() {
           }},
           { key: 'department', header: t('risk.department'), render: (item) => item.department?.name || item.departmentId },
           { key: 'nextAssessmentDate', header: t('common.date') },
-          { key: 'actions', header: t('common.actions'), render: (item) => (
+          { key: 'actions', header: t('common.actions'), render: (_item) => (
             <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
               <button className="p-1 text-gray-400 hover:text-primary-600"><Eye className="h-4 w-4" /></button>
               <button className="p-1 text-gray-400 hover:text-primary-600"><Edit className="h-4 w-4" /></button>

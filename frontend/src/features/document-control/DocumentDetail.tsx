@@ -11,7 +11,6 @@ import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import toast from 'react-hot-toast';
 import type { Document, Approval } from '@/types';
-import { clsx } from 'clsx';
 import { documentService } from '@/services/document.service';
 
 export default function DocumentDetail() {

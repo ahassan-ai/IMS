@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GripVertical, Eye, EyeOff, RotateCcw, X, Sparkles, Brain, TrendingUp, AlertOctagon, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -16,7 +16,7 @@ interface DashboardCustomizerProps {
 
 const AI_WIDGETS = new Set(['predictive-analytics', 'anomaly-detection', 'forecast-chart', 'risk-based-schedule']);
 
-const widgetIcons: Record<string, ReactNode> = {
+const _widgetIcons: Record<string, ReactNode> = {
   'predictive-analytics': <Brain className="h-3.5 w-3.5" />,
   'anomaly-detection': <AlertOctagon className="h-3.5 w-3.5" />,
   'forecast-chart': <TrendingUp className="h-3.5 w-3.5" />,
@@ -48,10 +48,10 @@ export function DashboardCustomizer({ widgets, onToggle, onReorder, onReset, onC
     setOverIndex(null);
   }, [overIndex, onReorder]);
 
-  const basicWidgets = useMemo(() => widgets.filter((w) => !AI_WIDGETS.has(w.id)), [widgets]);
-  const aiWidgets = useMemo(() => widgets.filter((w) => AI_WIDGETS.has(w.id)), [widgets]);
+  const basicWidgets = widgets.filter((w) => !AI_WIDGETS.has(w.id));
+  const aiWidgets = widgets.filter((w) => AI_WIDGETS.has(w.id));
 
-  const hiddenCount = useMemo(() => widgets.filter((w) => !w.visible).length, [widgets]);
+  const hiddenCount = widgets.filter((w) => !w.visible).length;
 
   const renderWidgetItem = (widget: DashboardWidget, index: number, showBadge?: boolean) => (
     <div

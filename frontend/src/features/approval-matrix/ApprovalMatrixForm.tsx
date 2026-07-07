@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Trash2, Save, ArrowDown, Settings, Users,
-  GitBranch, CheckCircle, XCircle, User, Shield, ArrowRight, BookOpen,
+  GitBranch, XCircle, User, Shield, ArrowRight, BookOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -46,10 +46,10 @@ export default function ApprovalMatrixForm() {
   const [showLevelModal, setShowLevelModal] = useState(false);
   const [showRuleModal, setShowRuleModal] = useState(false);
   const [showApproverModal, setShowApproverModal] = useState(false);
-  const [editingLevel, setEditingLevel] = useState<ApprovalMatrixLevel | null>(null);
-  const [editingRule, setEditingRule] = useState<ApprovalMatrixRule | null>(null);
+  const [_editingLevel, _setEditingLevel] = useState<ApprovalMatrixLevel | null>(null);
+  const [_editingRule, _setEditingRule] = useState<ApprovalMatrixRule | null>(null);
   const [editingApproverLevel, setEditingApproverLevel] = useState<string | null>(null);
-  const [nextStatus, setNextStatus] = useState('');
+  const [_nextStatus, _setNextStatus] = useState('');
 
   const [levelForm, setLevelForm] = useState<ApprovalMatrixLevel & { approvers: ApprovalMatrixApprover[] }>({
     id: '', approvalMatrixId: '', level: 1, name: '', approvalType: 'sequential', config: {}, approvers: [],
@@ -282,7 +282,7 @@ export default function ApprovalMatrixForm() {
             )}
 
             <div className="space-y-3">
-              {levels.map((level, idx) => (
+              {levels.map((level, _idx) => (
                 <div key={level.id} className="border rounded-lg overflow-hidden">
                   <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b">
                     <div className="flex items-center gap-3">

@@ -8,7 +8,6 @@ interface RiskHeatMapData {
 
 interface RiskHeatMapProps {
   heatmap: RiskHeatMapData[];
-  categories: string[];
   levels: string[];
   overview: {
     total: number;
@@ -39,7 +38,7 @@ const levelLabels: Record<string, string> = {
   critical: 'Critical',
 };
 
-export function RiskHeatMap({ heatmap, categories: _categories, levels, overview }: RiskHeatMapProps) {
+export function RiskHeatMap({ heatmap, levels, overview }: RiskHeatMapProps) {
   const { t } = useTranslation();
 
   const getCellIntensity = (count: number, level: string): string => {

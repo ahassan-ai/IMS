@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, Save, ArrowRight, Loader2, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/form/FormField';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+ 
 import { StatusInfoPopover } from '@/components/ui/StatusInfoPopover';
 import { capaService } from '@/services/capa.service';
 import type { CapaRecord } from '@/types';
@@ -28,7 +28,7 @@ export default function CapaForm() {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const isEdit = !!id;
-  const [nextStatus, setNextStatus] = useState<string>('');
+  const [_nextStatus, _setNextStatus] = useState<string>('');
 
   const { data: capa } = useQuery({
     queryKey: ['capa', id],
@@ -80,7 +80,7 @@ export default function CapaForm() {
     }
   };
 
-  const capaStatus = capa?.status;
+  const _capaStatus = capa?.status;
 
   const statusFlow = [
     { key: 'draft', labelKey: 'capa.status.draft', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-slate-600 dark:text-slate-400', dot: 'bg-slate-400' },

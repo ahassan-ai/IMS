@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Edit, Wand2, AlertTriangle, RefreshCw, Plus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -14,13 +14,13 @@ import { managementReviewService } from '@/services/management-review.service';
 import { userService } from '@/services/user.service';
 import { useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import type { User, ManagementReview, ReviewInput, ReviewOutput } from '@/types';
+import type { User, ReviewInput, ReviewOutput } from '@/types';
 
 export default function ReviewDetail() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const [showAutoGen, setShowAutoGen] = useState(false);
   const [showOutputForm, setShowOutputForm] = useState(false);
   const [outputForm, setOutputForm] = useState({ title: '', description: '', outputType: 'action', responsiblePersonId: '', dueDate: '' });
