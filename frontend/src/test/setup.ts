@@ -23,3 +23,12 @@ class LocalStorageMock {
 Object.defineProperty(window, 'localStorage', {
   value: new LocalStorageMock(),
 });
+
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+window.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+// Polyfill for recharts in jsdom
+Object.assign(globalThis, { ResizeObserver: ResizeObserverMock });

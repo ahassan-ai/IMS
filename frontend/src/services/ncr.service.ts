@@ -4,7 +4,7 @@ import type { Ncr, PaginatedResponse } from '@/types';
 export const ncrService = {
   getAll: async (params?: Record<string, string>) => {
     const response = await api.get<PaginatedResponse<Ncr>>('/ncrs', { params });
-    return response.data;
+    return response as unknown as PaginatedResponse<Ncr>;
   },
 
   getById: async (id: string) => {
@@ -18,7 +18,7 @@ export const ncrService = {
   },
 
   update: async (id: string, data: Partial<Ncr>) => {
-    const response = await api.put<Ncr>(`/ncrs/${id}`, data);
+    const response = await api.patch<Ncr>(`/ncrs/${id}`, data);
     return response.data;
   },
 
@@ -38,6 +38,10 @@ export const ncrService = {
 
   submitVerification: async (id: string, data: { method: string; result: string; verifiedById: string }) => {
     const response = await api.post<Ncr>(`/ncrs/${id}/verification`, data);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/ncrs/${id}/duplicate`, { name });
     return response.data;
   },
 };

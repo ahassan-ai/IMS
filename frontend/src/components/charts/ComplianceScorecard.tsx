@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { Shield, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { ShieldCheck, ShieldAlert } from 'lucide-react';
 
 interface ComplianceScorecardProps {
   score: number;
@@ -21,7 +21,6 @@ export function ComplianceScorecard({
   size = 'md',
   className,
 }: ComplianceScorecardProps) {
-  const { t } = useTranslation();
   const config = sizeConfig[size];
 
   const getColor = () => {

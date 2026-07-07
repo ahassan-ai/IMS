@@ -1,10 +1,11 @@
 import api from './api';
 import type { AuditProgram } from '@/types';
+import type { PaginatedResponse } from '@/types';
 
 export const auditProgramService = {
   getAll: async (params?: Record<string, string>) => {
-    const response = await api.get('/audit-programs', { params });
-    return response.data;
+    const response = await api.get<PaginatedResponse<AuditProgram>>('/audit-programs', { params });
+    return response as unknown as PaginatedResponse<AuditProgram>;
   },
 
   getById: async (id: string) => {
@@ -38,6 +39,24 @@ export const auditProgramService = {
 
   getResourceReport: async (id: string) => {
     const response = await api.get(`/audit-programs/${id}/resource-report`);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/audit-programs/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/audit-programs/${id}/status`, { status });
+    return response.data;
+  },
+
+  getProgramStats: async (id: string) => {
+    const response = await api.get(`/audit-programs/${id}/stats`);
+    return response.data;
+  },
+
+  createAuditsFromSchedule: async (id: string) => {
+    const response = await api.post(`/audit-programs/${id}/create-audits`);
     return response.data;
   },
 };

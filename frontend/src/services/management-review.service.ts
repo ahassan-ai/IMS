@@ -1,10 +1,10 @@
 import api from './api';
-import type { ManagementReview } from '@/types';
+import type { ManagementReview, PaginatedResponse } from '@/types';
 
 export const managementReviewService = {
   getAll: async (params?: Record<string, string>) => {
-    const response = await api.get('/management-review', { params });
-    return response.data;
+    const response = await api.get<PaginatedResponse<ManagementReview>>('/management-review', { params });
+    return response as unknown as PaginatedResponse<ManagementReview>;
   },
   getById: async (id: string) => {
     const response = await api.get<ManagementReview>(`/management-review/${id}`);
@@ -21,6 +21,11 @@ export const managementReviewService = {
   delete: async (id: string) => {
     await api.delete(`/management-review/${id}`);
   },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch<ManagementReview>(`/management-review/${id}`, { status });
+    return response.data;
+  },
+
   addInput: async (id: string, data: Record<string, unknown>) => {
     const response = await api.post(`/management-review/${id}/inputs`, data);
     return response.data;
@@ -31,6 +36,10 @@ export const managementReviewService = {
   },
   generateInputs: async (id: string) => {
     const response = await api.get(`/management-review/${id}/generate-inputs`);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/management-review/${id}/duplicate`, { name });
     return response.data;
   },
 };

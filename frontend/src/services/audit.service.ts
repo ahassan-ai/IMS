@@ -4,7 +4,7 @@ import type { Audit, PaginatedResponse } from '@/types';
 export const auditService = {
   getAll: async (params?: Record<string, string>) => {
     const response = await api.get<PaginatedResponse<Audit>>('/audits', { params });
-    return response.data;
+    return response as unknown as PaginatedResponse<Audit>;
   },
 
   getById: async (id: string) => {
@@ -18,7 +18,12 @@ export const auditService = {
   },
 
   update: async (id: string, data: Partial<Audit>) => {
-    const response = await api.put<Audit>(`/audits/${id}`, data);
+    const response = await api.patch<Audit>(`/audits/${id}`, data);
+    return response.data;
+  },
+
+  updateMeeting: async (id: string, meetingType: 'openingMeeting' | 'closingMeeting', data: Record<string, unknown>) => {
+    const response = await api.patch<Audit>(`/audits/${id}`, { [meetingType]: data });
     return response.data;
   },
 
@@ -32,7 +37,7 @@ export const auditService = {
   },
 
   addAuditor: async (id: string, auditorId: string) => {
-    const response = await api.post<Audit>(`/audits/${id}/auditors`, { auditorId });
+    const response = await api.post<Audit>(`/audits/${id}/auditors`, { auditorIds: [auditorId] });
     return response.data;
   },
 
@@ -41,7 +46,7 @@ export const auditService = {
   },
 
   addAuditee: async (id: string, auditeeId: string) => {
-    const response = await api.post<Audit>(`/audits/${id}/auditees`, { auditeeId });
+    const response = await api.post<Audit>(`/audits/${id}/auditees`, { auditeeIds: [auditeeId] });
     return response.data;
   },
 
@@ -70,6 +75,26 @@ export const auditService = {
 
   addActivityLog: async (auditId: string, data: { action: string; description: string }) => {
     const response = await api.post(`/audits/${auditId}/activity-logs`, data);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/audits/${id}/duplicate`, { name });
+    return response.data;
+  },
+
+  generateRecurring: async () => {
+    const response = await api.post('/audits/recurring/generate');
+    return response.data;
+  },
+
+  getStats: async (): Promise<{
+    total: number;
+    byStatus: Record<string, number>;
+    byType: Record<string, number>;
+    upcoming: number;
+    overdue: number;
+  }> => {
+    const response = await api.get('/audits/stats/summary');
     return response.data;
   },
 };

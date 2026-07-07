@@ -18,6 +18,7 @@ interface AuthState {
   isAuthenticated: boolean;
   permissionSet: Set<string>;
   roleSet: Set<string>;
+  _hydrated: boolean;
   setAuth: (user: User, accessToken: string) => void;
   setUser: (user: User) => void;
   setAccessToken: (token: string) => void;
@@ -34,6 +35,7 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       permissionSet: new Set<string>(),
       roleSet: new Set<string>(),
+      _hydrated: false,
       setAuth: (user, accessToken) =>
         set({
           user,
@@ -41,12 +43,21 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: true,
           permissionSet: buildPermissionSet(user),
           roleSet: buildRoleSet(user),
+          _hydrated: true,
         }),
-      setUser: (user) => set({
-        user,
-        permissionSet: buildPermissionSet(user),
-        roleSet: buildRoleSet(user),
-      }),
+      setUser: (user) => {
+        const currentUser = get().user;
+        const mergedUser = {
+          ...user,
+          permissions: user.permissions?.length ? user.permissions : currentUser?.permissions ?? [],
+          roles: user.roles?.length ? user.roles : currentUser?.roles ?? [],
+        };
+        set({
+          user: mergedUser,
+          permissionSet: buildPermissionSet(mergedUser),
+          roleSet: buildRoleSet(mergedUser),
+        });
+      },
       setAccessToken: (token) => set({ accessToken: token }),
       logout: () =>
         set({
@@ -55,6 +66,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: false,
           permissionSet: new Set<string>(),
           roleSet: new Set<string>(),
+          _hydrated: true,
         }),
       hasPermission: (module, action) => {
         return get().permissionSet.has(`${module}:${action}`);
@@ -70,14 +82,17 @@ export const useAuthStore = create<AuthState>()(
         accessToken: state.accessToken,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.user) {
+          useAuthStore.setState({
+            permissionSet: buildPermissionSet(state.user),
+            roleSet: buildRoleSet(state.user),
+            _hydrated: true,
+          });
+        } else {
+          useAuthStore.setState({ _hydrated: true });
+        }
+      },
     }
   )
 );
-
-const state = useAuthStore.getState();
-if (state.user) {
-  useAuthStore.setState({
-    permissionSet: buildPermissionSet(state.user),
-    roleSet: buildRoleSet(state.user),
-  });
-}

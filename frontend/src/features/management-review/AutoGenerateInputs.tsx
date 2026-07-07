@@ -20,7 +20,7 @@ export function AutoGenerateInputs({ reviewId, onClose }: AutoGenerateInputsProp
     setLoading(true);
     try {
       const result = await managementReviewService.generateInputs(reviewId);
-      setGenerated(result?.inputs?.map((i: any) => i.title) || [t('common.success')]);
+      setGenerated(result?.inputs?.map((i: { title: string }) => i.title) || [t('common.success')]);
     } catch {
       toast.error(t('common.error'));
     }

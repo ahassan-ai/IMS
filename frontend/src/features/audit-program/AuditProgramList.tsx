@@ -1,21 +1,26 @@
-import { useState, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  Plus, Edit, Trash2, AlertCircle, RefreshCw,
-  Calendar, Building2, User, ChevronRight,
+  Plus, Edit, Copy, Trash2, AlertCircle, RefreshCw,
+  Calendar, Building2, User, Loader2,
 } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import FilterBar, { type FilterField } from '@/components/ui/FilterBar';
+import { BulkActionBar } from '@/components/ui/BulkActionBar';
+import { Pagination } from '@/components/ui/Pagination';
+import FilterBar from '@/components/ui/FilterBar';
+import { useFilters } from '@/hooks/useFilters';
+
 import { auditProgramService } from '@/services/audit-program.service';
 import { departmentService } from '@/services/department.service';
-import type { AuditProgram } from '@/types';
+import type { AuditProgram, Department, User as AppUser } from '@/types';
 
 function getStatusBadgeVariant(status: string): 'info' | 'success' | 'warning' | 'default' {
   switch (status) {
@@ -31,35 +36,44 @@ export default function AuditProgramList() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<'delete' | null>(null);
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const limit = 25;
+  const { filters, setFilter, clearFilters } = useFilters();
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['audit-programs'],
-    queryFn: () => auditProgramService.getAll({ limit: '100' }),
+  const { data: departments } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => departmentService.getAll(),
   });
 
-  const { data: deptsData } = useQuery({ queryKey: ['departments'], queryFn: () => departmentService.getAll() });
+  const queryParams = {
+    ...filters,
+    page: String(page),
+    limit: String(limit),
+  };
 
-  const items = (data?.data || []) as any[];
-  const departments: any[] = Array.isArray(deptsData) ? deptsData : [];
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['audit-programs', queryParams],
+    queryFn: () => auditProgramService.getAll(queryParams),
+    placeholderData: (prev) => prev,
+  });
 
-  const years = [...new Set(items.map((p) => p.year))].sort((a, b) => b - a);
+  const items: AuditProgram[] = data?.data || [];
+  const total = data?.meta?.total || 0;
 
-  const filtered = useMemo(() => {
-    return items.filter((item) => {
-      if (filters.year && String(item.year) !== filters.year) return false;
-      if (filters.status && item.status !== filters.status) return false;
-      if (filters.departmentId) {
-        const deptIds = item.programDepartments?.map((pd: any) => pd.departmentId).filter(Boolean);
-        if (!deptIds?.includes(filters.departmentId)) return false;
-      }
-      return true;
-    });
-  }, [items, filters]);
+  const departmentOptions = ((departments || []) as Department[]).map((d: Department) => ({
+    value: d.id,
+    label: d.name,
+  }));
 
-  const filterFields: FilterField[] = [
+  const yearValues = [...new Set(items.map((p: AuditProgram) => p.year))] as number[];
+  const years = yearValues.sort((a, b) => b - a);
+
+  const filterFields: import('@/components/ui/FilterBar').FilterField[] = [
     {
-      key: 'year', label: 'All Years', type: 'select',
+      key: 'year', label: 'All Years', type: 'select' as const,
       options: years.map((y) => ({ value: String(y), label: String(y) })),
     },
     {
@@ -71,10 +85,15 @@ export default function AuditProgramList() {
       ],
     },
     {
-      key: 'departmentId', label: 'All Departments', type: 'select',
-      options: departments.map((d: any) => ({ value: d.id, label: d.name })),
+      key: 'departmentId', label: 'All Departments', type: 'multi-select',
+      options: departmentOptions,
     },
   ];
+
+  const handleError = (err: unknown, fallback: string) => {
+    const axiosErr = err as { response?: { data?: { message?: string } }; serverMessage?: string };
+    toast.error(axiosErr?.response?.data?.message || axiosErr?.serverMessage || fallback);
+  };
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => auditProgramService.delete(id),
@@ -82,18 +101,73 @@ export default function AuditProgramList() {
       toast.success(t('common.success'));
       queryClient.invalidateQueries({ queryKey: ['audit-programs'] });
     },
-    onError: () => toast.error(t('error.deleteFailed')),
+    onError: (err) => handleError(err, t('error.deleteFailed')),
   });
 
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => auditProgramService.duplicate(id),
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      queryClient.invalidateQueries({ queryKey: ['audit-programs'] });
+    },
+    onError: (err) => handleError(err, t('error.duplicateFailed')),
+  });
+
+  const bulkDuplicateMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => auditProgramService.duplicate(id)));
+    },
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['auditPrograms'] });
+    },
+    onError: (err) => handleError(err, t('error.duplicateFailed')),
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => auditProgramService.delete(id)));
+    },
+    onSuccess: () => {
+      toast.success(t('common.deleted'));
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['auditPrograms'] });
+    },
+    onError: (err) => handleError(err, t('error.deleteFailed')),
+  });
+
+  const generateSchedule = async (id: string) => {
+    setGeneratingId(id);
+    try {
+      await auditProgramService.generateSchedule(id);
+      toast.success(t('common.success'));
+      queryClient.invalidateQueries({ queryKey: ['audit-programs'] });
+    } catch (err) {
+      handleError(err, t('error.serverError'));
+    } finally {
+      setGeneratingId(null);
+    }
+  };
+
+  const handleFilterChange = useCallback((key: string, value: string) => {
+    setFilter(key, value);
+    setPage(1);
+  }, [setFilter]);
+
+  const handleFilterClear = useCallback(() => {
+    clearFilters();
+    setPage(1);
+  }, [clearFilters]);
+
+  const handleSearch = useCallback((value: string) => {
+    setFilter('search', value);
+    setPage(1);
+  }, [setFilter]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {t('auditProgram.title')}
-          </h1>
-          <p className="text-sm text-gray-400 mt-0.5">{t('auditProgram.subtitle')}</p>
-        </div>
+    <PageHeader
+      actions={
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => navigate('/audit-programs/schedule')}>
             <Calendar className="h-4 w-4 mr-1.5" /> {t('auditProgram.scheduleView')}
@@ -105,7 +179,8 @@ export default function AuditProgramList() {
             {t('auditProgram.newProgram')}
           </Button>
         </div>
-      </div>
+      }
+    >
 
       {isError ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3 text-gray-400 dark:text-gray-500">
@@ -116,13 +191,14 @@ export default function AuditProgramList() {
           </button>
         </div>
       ) : (
+      <>
       <DataTable
         columns={[
           {
             key: 'name',
             header: t('auditProgram.programName'),
             sortable: true,
-            render: (item: any) => (
+            render: (item: AuditProgram) => (
               <div>
                 <div className="font-medium text-gray-900 dark:text-gray-100">{item.name}</div>
                 {item.description && (
@@ -137,8 +213,8 @@ export default function AuditProgramList() {
           {
             key: 'departments',
             header: t('auditProgram.departments'),
-            render: (item: any) => {
-              const depts = item.programDepartments?.map((pd: any) => pd.department?.name).filter(Boolean);
+            render: (item: AuditProgram) => {
+              const depts = item.programDepartments?.map((pd) => pd.department?.name).filter(Boolean) as string[];
               return depts?.length ? (
                 <div className="flex flex-wrap gap-1">
                   {depts.slice(0, 3).map((d: string) => (
@@ -152,24 +228,24 @@ export default function AuditProgramList() {
           {
             key: 'schedules',
             header: t('auditProgram.auditCount'),
-            render: (item: any) => (
+            render: (item: AuditProgram) => (
               <span className="text-gray-700 dark:text-gray-300">{item.schedules?.length || 0}</span>
             ),
           },
           {
             key: 'status',
             header: t('common.status'),
-            render: (item: any) => (
-              <StatusBadge status={item.status} type="audit" />
+            render: (item: AuditProgram) => (
+              <StatusBadge status={item.status} type="audit_program" />
             ),
           },
           {
             key: 'createdBy',
             header: t('common.createdBy'),
-            render: (item: any) => {
+            render: (item: AuditProgram) => {
               const user = item.createdBy;
               if (!user) return '-';
-              const name = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
+              const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || '';
               return (
                 <div className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400">
                   <User className="h-3.5 w-3.5" /> {name}
@@ -179,35 +255,63 @@ export default function AuditProgramList() {
           },
           {
             key: 'actions',
-            header: '',
-            width: '80px',
-            render: (item: any) => (
-              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => navigate(`/audit-programs/${item.id}/edit`)} className="p-1.5 rounded-lg text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors">
+            header: t('common.actions'),
+            render: (item: AuditProgram) => (
+              <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => generateSchedule(item.id)}
+                  className="p-1 text-gray-400 hover:text-primary-600"
+                  title="Generate Schedule"
+                  disabled={generatingId === item.id}
+                >
+                  {generatingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calendar className="h-4 w-4" />}
+                </button>
+                <button
+                  onClick={() => navigate(`/audit-programs/${item.id}/edit`)}
+                  className="p-1 text-gray-400 hover:text-primary-600"
+                  title={t('common.edit')}
+                >
                   <Edit className="h-4 w-4" />
                 </button>
-                <button onClick={() => setDeleteId(item.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-critical-600 hover:bg-critical-50 dark:hover:bg-critical-900/20 transition-colors">
+                <button
+                  onClick={() => { duplicateMutation.mutate(item.id); }}
+                  className="p-1 text-gray-400 hover:text-primary-600"
+                  title={t('common.copy')}
+                >
+                  <Copy className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => setDeleteId(item.id)}
+                  className="p-1 text-gray-400 hover:text-critical-600"
+                  title={t('common.delete')}
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
-                <ChevronRight className="h-4 w-4 text-gray-300" />
               </div>
             ),
           },
         ]}
-        data={filtered}
-        keyExtractor={(item: any) => item.id}
+        data={items}
+        keyExtractor={(item: AuditProgram) => item.id}
         loading={isLoading}
+        selectable
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
         searchable
+        searchValue={filters.search || ''}
+        onSearch={handleSearch}
         filters={
           <FilterBar
             fields={filterFields}
             values={filters}
-            onChange={(key, value) => setFilters((prev) => ({ ...prev, [key]: value }))}
-            onClear={() => setFilters({})}
+            onChange={handleFilterChange}
+            onClear={handleFilterClear}
           />
         }
-        onRowClick={(item: any) => navigate(`/audit-programs/${item.id}/edit`)}
+        onRowClick={(item: AuditProgram) => navigate(`/audit-programs/${item.id}/edit`)}
       />
+      <Pagination currentPage={page} totalPages={Math.ceil(total / limit)} total={total} onPageChange={setPage} />
+      </>
       )}
 
       <ConfirmDialog
@@ -219,6 +323,24 @@ export default function AuditProgramList() {
         }}
         loading={deleteMutation.isPending}
       />
-    </div>
+
+      <ConfirmDialog
+        isOpen={bulkAction === 'delete'}
+        onClose={() => setBulkAction(null)}
+        onConfirm={() => {
+          bulkDeleteMutation.mutate(selectedIds);
+          setBulkAction(null);
+        }}
+        loading={bulkDeleteMutation.isPending}
+      />
+
+      <BulkActionBar
+        selectedCount={selectedIds.length}
+        onDelete={() => setBulkAction('delete')}
+        onDuplicate={() => bulkDuplicateMutation.mutate(selectedIds)}
+        onClear={() => setSelectedIds([])}
+        loading={bulkDuplicateMutation.isPending || bulkDeleteMutation.isPending}
+      />
+    </PageHeader>
   );
 }

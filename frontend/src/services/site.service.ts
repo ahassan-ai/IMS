@@ -21,4 +21,12 @@ export const siteService = {
   delete: async (id: string) => {
     await api.delete(`/sites/${id}`);
   },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/sites/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/sites/${id}/status`, { status });
+    return response.data;
+  },
 };

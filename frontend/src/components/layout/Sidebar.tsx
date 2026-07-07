@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { useState, useRef, useCallback } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import {
@@ -35,6 +35,19 @@ import {
   Workflow,
   Layers,
   BookOpen,
+  Award,
+  Truck,
+  Smile,
+  Wrench,
+  CalendarCheck,
+  Lightbulb,
+  GraduationCap,
+  HeartHandshake,
+  Gavel,
+  Lock,
+  LineChart,
+  ListTree,
+  HardDrive,
 } from 'lucide-react';
 import { useUIStore } from '@/stores/uiStore';
 
@@ -60,13 +73,32 @@ const colorMap = {
   cyan: { text: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-900/20', border: 'border-cyan-500' },
   orange: { text: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-900/20', border: 'border-orange-500' },
   teal: { text: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-900/20', border: 'border-teal-500' },
+  blue: { text: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-900/20', border: 'border-blue-500' },
+  sky: { text: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-900/20', border: 'border-sky-500' },
+  purple: { text: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-900/20', border: 'border-purple-500' },
 };
 
 const navSections: NavSection[] = [
   {
     label: 'nav.section.overview',
     color: 'indigo',
-    items: [{ path: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard }],
+    items: [
+      { path: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: 'nav.section.governance',
+    color: 'purple',
+    items: [
+      { path: '/governance', label: 'nav.governanceDashboard', icon: Gavel },
+      {
+        label: 'nav.compliance',
+        icon: Lock,
+        children: [
+          { path: '/compliance-obligations', label: 'nav.complianceObligations', icon: Target },
+        ],
+      },
+    ],
   },
   {
     label: 'nav.section.audit',
@@ -78,6 +110,7 @@ const navSections: NavSection[] = [
         children: [
           { path: '/audit-programs', label: 'auditProgram.listView', icon: ClipboardList },
           { path: '/audit-programs/schedule', label: 'auditProgram.scheduleView', icon: ScrollText },
+          { path: '/audit-programs/criteria', label: 'auditProgram.auditCriteria', icon: FileText },
           { path: '/audit-programs/matrix', label: 'auditProgram.matrixView', icon: GitCompare },
         ],
       },
@@ -92,15 +125,10 @@ const navSections: NavSection[] = [
       { path: '/findings', label: 'nav.findings', icon: Search },
       { path: '/ncrs', label: 'nav.ncrs', icon: FileX },
       { path: '/capa', label: 'nav.capa', icon: ShieldCheck },
-    ],
-  },
-  {
-    label: 'nav.section.resources',
-    color: 'violet',
-    items: [
-      { path: '/auditors', label: 'nav.auditors', icon: Users },
-      { path: '/documents', label: 'nav.documents', icon: FileText },
-      { path: '/documents/registers', label: 'nav.documentRegisters', icon: FolderSearch },
+      { path: '/certificates', label: 'nav.certificates', icon: Award },
+      { path: '/suppliers', label: 'nav.suppliers', icon: Truck },
+      { path: '/customer-satisfaction', label: 'nav.customerSatisfaction', icon: Smile },
+      { path: '/asset-management', label: 'nav.assetManagement', icon: Wrench },
     ],
   },
   {
@@ -111,7 +139,7 @@ const navSections: NavSection[] = [
         label: 'nav.risks',
         icon: AlertTriangle,
         children: [
-          { path: '/risks', label: 'risk.title', icon: AlertTriangle },
+          { path: '/risks', label: 'nav.risks', icon: AlertTriangle },
           { path: '/opportunities', label: 'nav.opportunities', icon: TrendingUp },
           { path: '/compliance-obligations', label: 'nav.complianceObligations', icon: Target },
           { path: '/risk-matrix', label: 'nav.riskMatrix', icon: Kanban },
@@ -125,6 +153,17 @@ const navSections: NavSection[] = [
     items: [
       { path: '/management-review', label: 'nav.managementReview', icon: BarChart3 },
       {
+        label: 'nav.meetings',
+        icon: CalendarCheck,
+        children: [
+          { path: '/meetings', label: 'nav.meetings', icon: CalendarCheck },
+          { path: '/meetings/calendar', label: 'meeting.calendarView', icon: CalendarCheck },
+        ],
+      },
+      { path: '/suggestions', label: 'nav.suggestions', icon: Lightbulb },
+      { path: '/training', label: 'nav.training', icon: GraduationCap },
+      { path: '/ohs/hazards', label: 'nav.ohs', icon: HeartHandshake },
+      {
         label: 'nav.reports',
         icon: BarChart3,
         children: [
@@ -136,31 +175,50 @@ const navSections: NavSection[] = [
     ],
   },
   {
+    label: 'nav.section.documents',
+    color: 'violet',
+    items: [
+      {
+        label: 'nav.documents',
+        icon: FileText,
+        children: [
+          { path: '/documents', label: 'nav.documents', icon: FileText },
+          { path: '/documents/registers', label: 'nav.documentRegisters', icon: FolderSearch },
+        ],
+      },
+    ],
+  },
+  {
     label: 'nav.section.knowledge',
-    color: 'indigo',
+    color: 'purple',
     items: [
       { path: '/knowledge', label: 'nav.knowledge', icon: BookOpen },
     ],
   },
   {
-    label: 'nav.section.tools',
+    label: 'nav.section.resources',
     color: 'orange',
-    items: [{ path: '/ai-assistant', label: 'nav.aiAssistant', icon: Brain }],
+    items: [
+      { path: '/auditors', label: 'nav.auditors', icon: Users },
+    ],
   },
   {
-    label: 'nav.section.automation',
-    color: 'violet',
+    label: 'nav.section.automationAI',
+    color: 'blue',
     items: [
+      { path: '/predictive-analytics', label: 'nav.predictiveAnalytics', icon: LineChart },
       { path: '/workflows', label: 'nav.workflowDesigner', icon: Workflow },
       { path: '/approval-matrices', label: 'nav.approvalMatrix', icon: Layers },
+      { path: '/ai-assistant', label: 'nav.aiAssistant', icon: Brain },
     ],
   },
   {
     label: 'nav.section.system',
-    color: 'violet',
+    color: 'sky',
     items: [
       { path: '/users', label: 'nav.users', icon: Users },
       { path: '/roles', label: 'nav.roles', icon: UserCog },
+      { path: '/admin/backup', label: 'nav.backup', icon: HardDrive },
     ],
   },
   {
@@ -171,9 +229,11 @@ const navSections: NavSection[] = [
         label: 'nav.referenceData',
         icon: Database,
         children: [
+          { path: '/organizations', label: 'nav.organizations', icon: Building2 },
           { path: '/departments', label: 'nav.departments', icon: Building2 },
           { path: '/sites', label: 'nav.sites', icon: MapPin },
           { path: '/iso-standards', label: 'nav.isoStandards', icon: FileText },
+          { path: '/clauses', label: 'isoStandard.clauses', icon: ListTree },
           { path: '/projects', label: 'nav.projects', icon: FolderKanban },
         ],
       },
@@ -189,9 +249,15 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const location = useLocation();
   const direction = useUIStore((s) => s.direction);
+
+  const handleNav = useCallback((path: string) => {
+    navigate(path);
+    if (mobile) onMobileClose?.();
+  }, [navigate, mobile, onMobileClose]);
 
   const isActiveRoute = (path: string) => {
     if (path === '/dashboard') return location.pathname === '/dashboard';
@@ -204,31 +270,64 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
     .reduce((acc, item) => ({ ...acc, [item.label]: true }), {} as Record<string, boolean>);
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>(defaultExpanded);
+  const [collapsedHover, setCollapsedHover] = useState<string | null>(null);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const collapsedHoverBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleCollapsedHoverEnter = (label: string) => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    setCollapsedHover(label);
+  };
+
+  const handleCollapsedHoverLeave = () => {
+    hoverTimeoutRef.current = setTimeout(() => {
+      setCollapsedHover(null);
+    }, 200);
+  };
 
   const toggleExpanded = (label: string) => {
-    setExpanded((prev) => ({ ...prev, [label]: !prev[label] }));
+    setExpanded((prev) => {
+      const willOpen = !prev[label];
+      if (willOpen) {
+        return { [label]: true };
+      }
+      return { ...prev, [label]: false };
+    });
   };
 
   const renderNavItem = (item: NavItem, color: keyof typeof colorMap) => {
     const c = colorMap[color];
     if (item.children) {
       const isOpen = expanded[item.label] ?? false;
+      const hasActiveChild = item.children.some((child) => isActiveRoute(child.path));
+      const isParentActive = isOpen || hasActiveChild;
       return (
-        <div key={item.label} className="space-y-1">
+        <div
+          key={item.label}
+          className="space-y-1 relative"
+          onMouseEnter={() => collapsed && handleCollapsedHoverEnter(item.label)}
+          onMouseLeave={handleCollapsedHoverLeave}
+        >
           <button
             onClick={() => toggleExpanded(item.label)}
+            ref={(el) => { if (collapsed && collapsedHover === item.label) collapsedHoverBtnRef.current = el; }}
             className={clsx(
-              'flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors w-full text-left',
+              'flex items-center text-sm font-medium rounded-lg transition-colors w-full',
+              collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2 gap-3 text-left',
               direction === 'rtl' ? 'text-right' : 'text-left',
-              isOpen
-                ? c.text
-                : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+              collapsed && collapsedHover === item.label
+                ? clsx(c.bg, c.text)
+                : isParentActive
+                  ? c.text
+                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
             )}
           >
             <div className="relative">
-              <item.icon className={clsx('h-5 w-5 flex-shrink-0', isOpen ? c.text : '')} />
+              <item.icon className={clsx('h-5 w-5 flex-shrink-0', (isParentActive || (collapsed && collapsedHover === item.label)) ? c.text : '')} />
               {collapsed && (
-                <ChevronDown className={clsx('h-2.5 w-2.5 absolute -bottom-1 transition-transform', direction === 'rtl' ? '-left-1' : '-right-1', isOpen && 'rotate-180', isOpen ? c.text : 'text-gray-400')} />
+                <span className={clsx('absolute -bottom-1 flex items-center justify-center rounded-full bg-white dark:bg-gray-900', direction === 'rtl' ? '-left-1' : '-right-1')}>
+                  <ChevronDown className={clsx('h-3 w-3 transition-transform', isOpen && 'rotate-180', (isParentActive || (collapsed && collapsedHover === item.label)) ? c.text : 'text-gray-400')} />
+                </span>
               )}
             </div>
             {!collapsed && (
@@ -238,7 +337,7 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
                   className={clsx(
                     'h-4 w-4 transition-transform duration-200',
                     isOpen && 'rotate-180',
-                    isOpen ? c.text : 'text-gray-400'
+                    isParentActive ? c.text : 'text-gray-400'
                   )}
                 />
               </>
@@ -248,24 +347,26 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
             <div
               className={clsx(
                 'overflow-hidden transition-all duration-200',
-                direction === 'rtl' ? 'mr-8' : 'ml-8',
+                direction === 'rtl' ? 'mr-6' : 'ml-6',
                 isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
               )}
             >
-              <div className="space-y-0.5 pt-1">
-                {item.children.map((child) => (
+              <div className={clsx('space-y-0.5 pt-1 pb-0.5', direction === 'rtl' ? 'pr-2' : 'pl-2', isParentActive ? clsx(direction === 'rtl' ? 'border-r-2 border-l-0' : 'border-l-2 border-r-0', c.border) : clsx(direction === 'rtl' ? 'border-r-2 border-l-0' : 'border-l-2 border-r-0', 'border-gray-200 dark:border-gray-700'))}>
+              {item.children!.map((child) => (
                   <NavLink
                     key={child.path}
                     to={child.path}
-                    onClick={mobile ? onMobileClose : undefined}
+                    onClick={(e) => { e.preventDefault(); handleNav(child.path); }}
                     className={({ isActive }) =>
                       clsx(
-                        'flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors',
+                        'flex items-center gap-3 px-2.5 py-1.5 text-sm rounded-lg transition-colors',
+                        direction === 'rtl' ? (isActive ? 'border-r-2 border-l-0' : 'border-r-2 border-l-0 border-transparent') : (isActive ? 'border-l-2 border-r-0' : 'border-l-2 border-r-0 border-transparent'),
                         isActive
-                          ? clsx(c.bg, c.text)
+                          ? clsx(c.bg, c.text, c.border)
                           : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
                       )
                     }
+                    style={({ isActive }) => isActive ? {} : { borderColor: 'transparent' }}
                     end
                   >
                     <child.icon className="h-4 w-4 flex-shrink-0" />
@@ -284,10 +385,11 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
       <NavLink
         key={item.path}
         to={item.path!}
-        onClick={mobile ? onMobileClose : undefined}
+        onClick={(e) => { e.preventDefault(); handleNav(item.path!); }}
         className={({ isActive }) =>
           clsx(
-            'flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors',
+            'flex items-center text-sm font-medium rounded-lg transition-colors',
+            collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2 gap-3',
             isActive
               ? clsx(c.bg, c.text)
               : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
@@ -303,10 +405,10 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
   return (
     <aside
       className={clsx(
-        'fixed top-0 z-40 flex flex-col h-screen bg-white dark:bg-gray-900 dark:border-gray-800 transition-all duration-300 no-print',
+        'fixed top-0 z-40 flex flex-col h-screen bg-white dark:bg-gray-900 dark:border-gray-800 transition-all duration-300 ease-out no-print',
         collapsed ? 'w-16' : 'w-64',
         direction === 'rtl' ? 'right-0 border-l' : 'left-0 border-r',
-        mobile && 'shadow-xl'
+        mobile && 'shadow-xl animate-slide-in'
       )}
     >
       <div className="flex items-center justify-between h-16 px-4 border-b dark:border-gray-800 flex-shrink-0">
@@ -347,7 +449,7 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
           const dotBg = {
             indigo: 'bg-indigo-400', emerald: 'bg-emerald-400', amber: 'bg-amber-400',
             violet: 'bg-violet-400', rose: 'bg-rose-400', cyan: 'bg-cyan-400', orange: 'bg-orange-400',
-            teal: 'bg-teal-400',
+            teal: 'bg-teal-400', blue: 'bg-blue-400', sky: 'bg-sky-400', purple: 'bg-purple-400',
           }[section.color];
           return (
             <div key={section.label} className="mb-4">
@@ -370,17 +472,70 @@ export function Sidebar({ collapsed, onToggle, mobile, onMobileClose }: SidebarP
         })}
       </nav>
 
+      {collapsed && collapsedHover && (() => {
+        const btn = collapsedHoverBtnRef.current;
+        if (!btn) return null;
+        const rect = btn.getBoundingClientRect();
+        const section = navSections.find(s => s.items.some(i => i.children && i.label === collapsedHover));
+        const item = section?.items.find(i => i.children && i.label === collapsedHover);
+        if (!item || !section) return null;
+        const c = colorMap[section.color];
+        return (
+          <div
+            className="fixed z-50 w-56 bg-white dark:bg-gray-900 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-2"
+            style={{
+              top: rect.top,
+              [direction === 'rtl' ? 'right' : 'left']: direction === 'rtl'
+                ? window.innerWidth - rect.left + 8
+                : rect.right + 8,
+            }}
+            onMouseEnter={() => handleCollapsedHoverEnter(collapsedHover!)}
+            onMouseLeave={handleCollapsedHoverLeave}
+          >
+            <div className={clsx('px-3 py-1.5 text-xs font-semibold uppercase tracking-wider', c.text)}>
+              {t(item.label)}
+            </div>
+            <div className="border-t border-gray-100 dark:border-gray-800 my-1" />
+            <div className="space-y-0.5 px-1">
+              {item.children!.map((child) => (
+                <NavLink
+                  key={child.path}
+                  to={child.path}
+                  onClick={(e) => { e.preventDefault(); handleNav(child.path); }}
+                  className={({ isActive }) =>
+                    clsx(
+                      'flex items-center gap-3 px-2.5 py-1.5 text-sm rounded-lg transition-colors',
+                      isActive
+                        ? clsx(c.bg, c.text)
+                        : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
+                    )
+                  }
+                  end
+                >
+                  {({ isActive }) => (
+                    <>
+                      <child.icon className={clsx('h-4 w-4 flex-shrink-0', isActive && c.text)} />
+                      <span>{t(child.label)}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
       <div className="flex-shrink-0 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
         <NavLink
           to="/settings"
-          onClick={mobile ? onMobileClose : undefined}
+          onClick={(e) => { e.preventDefault(); handleNav('/settings'); }}
           className={({ isActive }) =>
             clsx(
-              'flex items-center gap-3 px-3 py-3 text-sm font-medium transition-colors',
+              'flex items-center text-sm font-medium transition-colors',
+              collapsed ? 'px-2 py-3 justify-center' : 'px-3 py-3 gap-3',
               isActive
                 ? 'text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20'
-                : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800',
-              collapsed ? 'justify-center' : ''
+                : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
             )
           }
         >

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Plus, Eye, Edit } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -23,11 +24,13 @@ export default function ComplianceObligations() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('nav.complianceObligations')}</h1>
-        <Button onClick={() => navigate('/compliance-obligations/new')} icon={<Plus className="h-4 w-4" />}>{t('common.create')}</Button>
-      </div>
+    <PageHeader
+      actions={
+        <div className="flex items-center gap-2">
+          <Button onClick={() => navigate('/compliance-obligations/new')} icon={<Plus className="h-4 w-4" />}>{t('common.create')}</Button>
+        </div>
+      }
+    >
       <DataTable
         columns={[
           { key: 'title', header: t('common.title'), sortable: true },
@@ -51,6 +54,6 @@ export default function ComplianceObligations() {
         searchable
         loading={loading}
       />
-    </div>
+    </PageHeader>
   );
 }

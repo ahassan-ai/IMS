@@ -5,10 +5,10 @@ import { CalendarDays, User, Building2, MapPin, AlertCircle, ArrowRight, Hash, C
 interface AuditEvent {
   id: string;
   title: string;
-  auditNumber: string;
-  type: string;
-  start: string;
-  end: string;
+  auditNumber?: string;
+  type?: string;
+  start: Date | string;
+  end: Date | string;
   status: string;
   department: string | null;
   leadAuditor: string | null;

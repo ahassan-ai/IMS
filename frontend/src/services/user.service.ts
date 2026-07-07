@@ -57,4 +57,12 @@ export const userService = {
   delete: async (id: string) => {
     await api.delete(`/users/${id}`);
   },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/users/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/users/${id}/status`, { status });
+    return response.data;
+  },
 };

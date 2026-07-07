@@ -25,4 +25,12 @@ export const departmentService = {
   delete: async (id: string) => {
     await api.delete(`/departments/${id}`);
   },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/departments/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/departments/${id}/status`, { status });
+    return response.data;
+  },
 };

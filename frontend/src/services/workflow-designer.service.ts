@@ -3,8 +3,8 @@ import type { WorkflowDefinition, WorkflowInstance, PaginatedResponse } from '@/
 
 export const workflowDesignerService = {
   getAllDefinitions: async (params?: Record<string, string>) => {
-    const response = await api.get<WorkflowDefinition[]>('/workflows/definitions', { params });
-    return response.data;
+    const response = await api.get<PaginatedResponse<WorkflowDefinition>>('/workflows/definitions', { params });
+    return response as unknown as PaginatedResponse<WorkflowDefinition>;
   },
 
   getDefinitionById: async (id: string) => {
@@ -31,12 +31,12 @@ export const workflowDesignerService = {
     await api.delete(`/workflows/definitions/${id}`);
   },
 
-  saveWorkflow: async (data: { definition: any; stages: any[]; transitions: any[] }) => {
+  saveWorkflow: async (data: { definition: Record<string, unknown>; stages: Record<string, unknown>[]; transitions: Record<string, unknown>[] }) => {
     const response = await api.post<WorkflowDefinition>('/workflows/save', data);
     return response.data;
   },
 
-  startInstance: async (data: { workflowDefinitionId: string; entityType: string; entityId: string; context?: any }) => {
+  startInstance: async (data: { workflowDefinitionId: string; entityType: string; entityId: string; context?: Record<string, unknown> }) => {
     const response = await api.post<WorkflowInstance>('/workflows/instances', data);
     return response.data;
   },
@@ -56,7 +56,7 @@ export const workflowDesignerService = {
     return response.data;
   },
 
-  executeTransition: async (instanceId: string, data: { transitionId: string; comment?: string; userId?: string; metadata?: any }) => {
+  executeTransition: async (instanceId: string, data: { transitionId: string; comment?: string; userId?: string; metadata?: Record<string, unknown> }) => {
     const response = await api.post<WorkflowInstance>(`/workflows/instances/${instanceId}/transition`, data);
     return response.data;
   },
@@ -68,6 +68,10 @@ export const workflowDesignerService = {
 
   getInstanceHistory: async (id: string) => {
     const response = await api.get(`/workflows/instances/${id}/history`);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/workflows/definitions/${id}/duplicate`, { name });
     return response.data;
   },
 };

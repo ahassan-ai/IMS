@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowLeft, FileText, Users, User, AlertTriangle, Clock, ClipboardList, Paperclip, Activity, CheckSquare, ShieldAlert, RefreshCw, Calendar, Loader2 } from 'lucide-react';
+import { ArrowLeft, FileText, Users, User, AlertTriangle, Clock, ClipboardList, Paperclip, Activity, CheckSquare, ShieldAlert, RefreshCw, Calendar, Loader2, DoorOpen, DoorClosed } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
@@ -11,7 +11,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { auditService } from '@/services/audit.service';
 import { checklistService } from '@/services/checklist.service';
-import type { Audit, ChecklistSection, ChecklistQuestion } from '@/types';
+import type { Audit, AuditRisk, AuditFollowUp, AuditActivityLog, AuditAgendaItem, Attachment, Finding, Ncr, Document, ChecklistSection, ChecklistQuestion, ChecklistTemplate } from '@/types';
+import type { User as UserType } from '@/types';
 
 export default function AuditDetail() {
   const { t } = useTranslation();
@@ -63,7 +64,7 @@ export default function AuditDetail() {
     queryFn: () => checklistService.getAllTemplates(),
   });
 
-  const firstTemplate = checklistTemplate?.[0];
+  const firstTemplate = 'data' in (checklistTemplate || {}) ? (checklistTemplate as unknown as { data: ChecklistTemplate[] }).data?.[0] : (checklistTemplate as unknown as ChecklistTemplate[])?.[0];
   const totalQuestions = firstTemplate?.sections?.flatMap((s: { questions: ChecklistQuestion[] }) => s.questions)?.length || 0;
   const totalAnswered = checklistResponses?.length || 0;
   const totalChecklist = totalQuestions || totalAnswered || 0;
@@ -110,29 +111,25 @@ export default function AuditDetail() {
   const displayStart = auditStart ? new Date(auditStart).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
   const auditDuration = auditDisplay.duration || 0;
   const displayDuration = auditDuration === 4 ? 'Half Day (4h)' : auditDuration === 8 ? 'Full Day (8h)' : auditDuration >= 16 ? `${Math.round(auditDuration / 8)} Days` : auditDuration > 0 ? `${auditDuration}h` : '';
-  const auditClauses = auditDisplay.clauses?.map((c: any) => c.code || c.name).join(', ') || '';
-  const leadAuditor = auditDisplay.leadAuditor as any;
+  const auditClauses = Array.isArray(auditDisplay.clauses) ? auditDisplay.clauses.map((c) => c).join(', ') : auditDisplay.clauses || '';
+  const leadAuditor = auditDisplay.leadAuditor;
   const leadAuditorName = leadAuditor
-    ? leadAuditor.fullName || [leadAuditor.firstName, leadAuditor.lastName].filter(Boolean).join(' ') || ''
-    : '';
-  const createdBy = auditDisplay.createdBy as any;
-  const createdByName = createdBy
-    ? createdBy.fullName || [createdBy.firstName, createdBy.lastName].filter(Boolean).join(' ') || ''
+    ? [leadAuditor.firstName, leadAuditor.lastName].filter(Boolean).join(' ') || ''
     : '';
 
-  const findings = (auditDisplay.findings || []) as any[];
-  const ncrs = (auditDisplay.ncrs || []) as any[];
-  const risks = (auditDisplay.risks || []) as any[];
-  const followUps = (auditDisplay.followUps || []) as any[];
-  const activityLogs = (auditDisplay.activityLogs || []) as any[];
-  const attachments = (auditDisplay.attachments || []) as any[];
+  const findings = auditDisplay.findings || [];
+  const ncrs = auditDisplay.ncrs || [];
+  const risks = auditDisplay.risks || [];
+  const followUps = auditDisplay.followUps || [];
+  const activityLogs = auditDisplay.activityLogs || [];
+  const attachments = auditDisplay.attachments || [];
   const planItems = auditDisplay.agendas
-    ? [...auditDisplay.agendas].sort((a: any, b: any) => (a.sortOrder || 0) - (b.sortOrder || 0))
+    ? [...auditDisplay.agendas].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
     : [];
 
-  const majorCount = findings.filter((f: any) => f.severity === 'major').length;
-  const minorCount = findings.filter((f: any) => f.severity === 'minor').length;
-  const obsCount = findings.filter((f: any) => f.severity === 'observation' || f.severity === 'ofi').length;
+  const majorCount = findings.filter((f: Finding) => f.severity === 'major').length;
+  const minorCount = findings.filter((f: Finding) => f.severity === 'minor').length;
+  const obsCount = findings.filter((f: Finding) => f.severity === 'observation' || (f as unknown as { severity: string }).severity === 'ofi').length;
 
   const tabs = [
     {
@@ -154,7 +151,7 @@ export default function AuditDetail() {
           </div>
           <Card title={t('auditManagement.auditorTeam')}>
             <div className="flex flex-wrap gap-4">
-              {[leadAuditor && { initials: (leadAuditorName.charAt(0) || 'A').toUpperCase(), name: leadAuditorName, role: 'Lead Auditor', color: 'bg-blue-500' }, ...(auditDisplay.auditors || []).map((a: any) => ({ initials: (a.firstName?.charAt(0) || 'U').toUpperCase(), name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || 'Unknown', role: 'Auditor', color: 'bg-purple-500' }))].filter(Boolean).map((m: any) => (
+                  {[leadAuditor && { initials: (leadAuditorName.charAt(0) || 'A').toUpperCase(), name: leadAuditorName, role: 'Lead Auditor', color: 'bg-blue-500' }, ...(auditDisplay.auditors || []).map((a: UserType) => ({ initials: (a.firstName?.charAt(0) || 'U').toUpperCase(), name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || 'Unknown', role: 'Auditor', color: 'bg-purple-500' }))].filter((x): x is { initials: string; name: string; role: string; color: string } => x != null).map((m, i) => (
                 <div key={m.name} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800/50 border dark:border-gray-800 rounded-lg px-4 py-3">
                   <div className={`w-9 h-9 rounded-full ${m.color} flex items-center justify-center text-white text-xs font-bold`}>{m.initials}</div>
                   <div>
@@ -191,12 +188,12 @@ export default function AuditDetail() {
                   </tr>
                 </thead>
                 <tbody className="divide-y dark:divide-gray-800">
-                  {planItems.map((item: any, i: number) => (
+                  {planItems.map((item, i: number) => (
                     <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-900 dark:text-gray-100">{item.startTime ? new Date(item.startTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : item.time || item.title}</td>
-                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{item.description || item.activity || item.title}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-gray-900 dark:text-gray-100">{item.startTime ? new Date(item.startTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : (item as AuditAgendaItem & { time?: string }).time || item.title}</td>
+                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{item.description || (item as AuditAgendaItem & { activity?: string }).activity || item.title}</td>
                       <td className="px-4 py-3 text-gray-500">{item.area || '—'}</td>
-                      <td className="px-4 py-3 text-gray-500">{item.responsible || item.auditor || '—'}</td>
+                      <td className="px-4 py-3 text-gray-500">{item.responsible || (item as AuditAgendaItem & { auditor?: string }).auditor || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -276,19 +273,19 @@ export default function AuditDetail() {
       badge: findings.length,
       content: findings.length ? (
         <div className="space-y-3">
-          {findings.map((f: any) => (
+          {findings.map((f: Finding) => (
             <div key={f.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                <span className="text-xs font-bold font-mono text-primary-600 dark:text-primary-400 bg-gray-50 dark:bg-gray-800/50 px-2 py-0.5 rounded">{f.findingNumber || f.ref}</span>
+                <span className="text-xs font-bold font-mono text-primary-600 dark:text-primary-400 bg-gray-50 dark:bg-gray-800/50 px-2 py-0.5 rounded">{f.findingNumber || (f as Finding & { ref?: string }).ref}</span>
                 {severityBadge(f.severity)}
-                <span className="text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded">{f.clause || (f.clauseId?.slice(0, 8) || '—')}</span>
-                <span className="ml-auto text-xs text-gray-400">{t('auditManagement.department')}: {f.department?.name || f.area || '—'}</span>
+                    <span className="text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded">{(f as Finding & { clause?: string }).clause || (f.clauseId?.slice(0, 8) || '—')}</span>
+                <span className="ml-auto text-xs text-gray-400">{t('auditManagement.department')}: {f.department?.name || (f as Finding & { area?: string }).area || '—'}</span>
               </div>
               <div className="px-4 py-3">
-                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">{f.description || f.title}</p>
+                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">{f.description || (f as Finding & { title?: string }).title}</p>
                 <div className="flex flex-wrap gap-4 text-xs text-gray-500 mt-2">
-                  <span>Owner: <strong className="text-gray-700 dark:text-gray-300">{f.responsibleUser ? `${f.responsibleUser.firstName || ''} ${f.responsibleUser.lastName || ''}`.trim() : f.owner || '—'}</strong></span>
-                  {f.ncr && <span>NCR: <strong className="text-red-600 dark:text-red-400">{f.ncr.ncrNumber || f.ncrRef || '—'}</strong></span>}
+                  <span>Owner: <strong className="text-gray-700 dark:text-gray-300">{f.responsibleUser ? `${f.responsibleUser.firstName || ''} ${f.responsibleUser.lastName || ''}`.trim() : (f as Finding & { owner?: string }).owner || '—'}</strong></span>
+                  {f.ncr && <span>NCR: <strong className="text-red-600 dark:text-red-400">{f.ncr.reference || (f as Finding & { ncrRef?: string }).ncrRef || '—'}</strong></span>}
                 </div>
                 <div className="flex gap-2 mt-3"><StatusBadge status={f.status} type="finding" /></div>
               </div>
@@ -306,12 +303,12 @@ export default function AuditDetail() {
       badge: ncrs.length,
       content: ncrs.length ? (
         <div className="space-y-3">
-          {ncrs.map((n: any) => (
+          {ncrs.map((n: Ncr) => (
             <div key={n.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-4 flex items-center gap-4">
-              <div className="font-mono text-sm font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 px-2.5 py-1 rounded shrink-0">{n.ncrNumber || n.ref}</div>
+              <div className="font-mono text-sm font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 px-2.5 py-1 rounded shrink-0">{(n as Ncr & { ncrNumber?: string }).ncrNumber || (n as Ncr & { ref?: string }).ref}</div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{n.description || n.title}</p>
-                <p className="text-xs text-gray-500 mt-0.5">Source: Internal Audit &middot; {severityBadge(n.severity || n.riskLevel)} &middot; {n.department?.name || n.area || '—'} &middot; Opened {n.openedDate ? new Date(n.openedDate).toLocaleDateString('en-GB') : n.opened || '—'}</p>
+                <p className="text-xs text-gray-500 mt-0.5">Source: Internal Audit &middot; {severityBadge(n.severity || (n as Ncr & { riskLevel?: string }).riskLevel)} &middot; {n.department?.name || (n as Ncr & { area?: string }).area || '—'} &middot; Opened {(n as Ncr & { openedDate?: string }).openedDate ? new Date((n as Ncr & { openedDate?: string }).openedDate!).toLocaleDateString('en-GB') : (n as Ncr & { opened?: string }).opened || '—'}</p>
               </div>
               <div className="flex flex-col items-end gap-2 shrink-0">
                 <StatusBadge status={n.status} type="ncr" />
@@ -331,7 +328,7 @@ export default function AuditDetail() {
       badge: risks.length,
       content: risks.length ? (
         <div className="space-y-3">
-          {risks.map((r: any) => (
+          {risks.map((r: AuditRisk) => (
             <div key={r.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
                 <span className={`px-2 py-0.5 rounded text-xs font-semibold ${r.likelihood === 'high' || r.likelihood === 'critical' ? 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400' : r.likelihood === 'medium' ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400'}`}>{r.likelihood}</span>
@@ -356,7 +353,7 @@ export default function AuditDetail() {
       badge: followUps.length,
       content: followUps.length ? (
         <div className="space-y-4">
-          {followUps.map((fu: any) => (
+          {followUps.map((fu: AuditFollowUp) => (
             <div key={fu.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Follow-up Requirements</h4>
@@ -375,7 +372,7 @@ export default function AuditDetail() {
       ) : (
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2">
           <span className="text-base leading-none mt-0.5">⚠</span>
-          <span>This audit has {ncrs.filter((n: any) => n.status !== 'closed').length} open NCR{ncrs.filter((n: any) => n.status !== 'closed').length !== 1 ? 's' : ''}.</span>
+              <span>This audit has {ncrs.filter((n: Ncr) => n.status !== 'closed').length} open NCR{ncrs.filter((n: Ncr) => n.status !== 'closed').length !== 1 ? 's' : ''}.</span>
         </div>
       ),
     },
@@ -402,13 +399,13 @@ export default function AuditDetail() {
                 </tr>
               </thead>
               <tbody className="divide-y dark:divide-gray-800">
-                {attachments.map((att: any) => (
-                  <tr key={att.id || att.name} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{att.fileName || att.name}</td>
-                    <td className="px-4 py-3">{catBadge(att.category)}</td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{att.uploadedByName || att.uploadedBy || '—'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{att.createdAt ? new Date(att.createdAt).toLocaleDateString('en-GB') : att.date || '—'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{att.fileSize || att.size || '—'}</td>
+                {attachments.map((att: Attachment) => (
+                  <tr key={att.id || (att as Attachment & { name?: string }).name} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                    <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{att.fileName || (att as Attachment & { name?: string }).name}</td>
+                    <td className="px-4 py-3">{catBadge((att as Attachment & { category?: string }).category ?? '')}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500">{(att as Attachment & { uploadedByName?: string }).uploadedByName || (att as Attachment & { uploadedBy?: string }).uploadedBy || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500">{att.uploadedAt ? new Date(att.uploadedAt).toLocaleDateString('en-GB') : (att as Attachment & { date?: string }).date || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500">{att.fileSize || (att as Attachment & { size?: string }).size || '—'}</td>
                     <td className="px-4 py-3"><Button variant="secondary" size="sm">⬇</Button></td>
                   </tr>
                 ))}
@@ -428,17 +425,17 @@ export default function AuditDetail() {
       content: (
         <div className="space-y-4">
           <div className="flex gap-3">
-            <input className="flex-1 px-4 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 placeholder-gray-400" placeholder="Add a comment..." value={activityInput} onChange={(e) => setActivityInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && activityInput.trim()) activityMutation.mutate(activityInput.trim()); }} />
+            <input id="auditComment" name="auditComment" className="flex-1 px-4 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 placeholder-gray-400" placeholder="Add a comment..." value={activityInput} onChange={(e) => setActivityInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && activityInput.trim()) activityMutation.mutate(activityInput.trim()); }} />
             <Button variant="primary" onClick={() => { if (activityInput.trim()) activityMutation.mutate(activityInput.trim()); }} disabled={!activityInput.trim() || activityMutation.isPending}>Post</Button>
           </div>
           <div className="space-y-0">
-            {activityLogs.length ? activityLogs.map((act: any, i: number) => (
+            {activityLogs.length ? activityLogs.map((act: AuditActivityLog, i: number) => (
               <div key={act.id || i} className="flex gap-3 pb-4 relative last:pb-0">
                 {i < activityLogs.length - 1 && <div className="absolute left-[15px] top-7 bottom-0 w-px bg-gray-200 dark:bg-gray-700" />}
-                <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 border-2 border-gray-200 dark:border-gray-700" style={{ background: act.iconBg || act.bg }}>{act.icon}</div>
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 border-2 border-gray-200 dark:border-gray-700" style={{ background: act.iconBg || (act as AuditActivityLog & { bg?: string }).bg }}>{act.icon}</div>
                 <div className="pt-1">
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{act.description || act.title}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">{(act.userDisplayName || act.by)} &middot; {act.createdAt ? new Date(act.createdAt).toLocaleString('en-GB') : act.time}</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{act.description || (act as AuditActivityLog & { title?: string }).title}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{(act.userDisplayName || (act as AuditActivityLog & { by?: string }).by)} &middot; {act.createdAt ? new Date(act.createdAt).toLocaleString('en-GB') : (act as AuditActivityLog & { time?: string }).time}</p>
                 </div>
               </div>
             )) : (
@@ -447,6 +444,64 @@ export default function AuditDetail() {
           </div>
         </div>
       ),
+    },
+    {
+      id: 'opening-meeting',
+      label: t('auditPlanning.openingMeeting'),
+      icon: <DoorOpen className="h-4 w-4" />,
+      content: (() => {
+        const om = auditDisplay.openingMeeting as Record<string, unknown> | undefined;
+        if (!om || !om.meetingDate) {
+          return (
+            <div className="text-center py-12 text-gray-500 text-sm space-y-3">
+              <p>{t('common.noData')}</p>
+              <Button size="sm" onClick={() => navigate(`/audit-planning/${id}/opening-meeting`)}>{t('auditPlanning.openingMeeting')}</Button>
+            </div>
+          );
+        }
+        return (
+          <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6 space-y-4">
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" onClick={() => navigate(`/audit-planning/${id}/opening-meeting`)}>{t('common.edit')}</Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.meetingDate')}</p><p className="text-sm text-gray-900 dark:text-gray-100">{om.meetingDate as string}</p></div>
+              <div className="md:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.attendees')}</p><p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{(om.attendees as string) || '—'}</p></div>
+              <div className="md:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.openingStatement')}</p><p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{(om.openingStatement as string) || '—'}</p></div>
+              <div className="md:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.minutes')}</p><p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{(om.minutes as string) || '—'}</p></div>
+            </div>
+          </div>
+        );
+      })(),
+    },
+    {
+      id: 'closing-meeting',
+      label: t('auditPlanning.closingMeeting'),
+      icon: <DoorClosed className="h-4 w-4" />,
+      content: (() => {
+        const cm = auditDisplay.closingMeeting as Record<string, unknown> | undefined;
+        if (!cm || !cm.meetingDate) {
+          return (
+            <div className="text-center py-12 text-gray-500 text-sm space-y-3">
+              <p>{t('common.noData')}</p>
+              <Button size="sm" onClick={() => navigate(`/audit-planning/${id}/closing-meeting`)}>{t('auditPlanning.closingMeeting')}</Button>
+            </div>
+          );
+        }
+        return (
+          <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6 space-y-4">
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" onClick={() => navigate(`/audit-planning/${id}/closing-meeting`)}>{t('common.edit')}</Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.meetingDate')}</p><p className="text-sm text-gray-900 dark:text-gray-100">{cm.meetingDate as string}</p></div>
+              <div className="md:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.attendees')}</p><p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{(cm.attendees as string) || '—'}</p></div>
+              <div className="md:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.closingStatement')}</p><p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{(cm.closingStatement as string) || '—'}</p></div>
+              <div className="md:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500 mb-1">{t('auditPlanning.minutes')}</p><p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{(cm.minutes as string) || '—'}</p></div>
+            </div>
+          </div>
+        );
+      })(),
     },
     {
       id: 'documents',
@@ -466,12 +521,12 @@ export default function AuditDetail() {
               </tr>
             </thead>
             <tbody className="divide-y dark:divide-gray-800">
-              {(auditDisplay.documents || []).map((doc: any) => (
-                <tr key={doc.id || doc.ref} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                  <td className="px-4 py-3 font-mono text-xs text-primary-600 dark:text-primary-400">{doc.code || doc.ref || doc.id}</td>
+              {(auditDisplay.documents || []).map((doc: Document) => (
+                <tr key={doc.id || (doc as Document & { ref?: string }).ref} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                  <td className="px-4 py-3 font-mono text-xs text-primary-600 dark:text-primary-400">{doc.code || (doc as Document & { ref?: string }).ref || doc.id}</td>
                   <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-100">{doc.title}</td>
-                  <td className="px-4 py-3 text-xs text-gray-500">{doc.version || doc.currentVersion || '—'}</td>
-                  <td className="px-4 py-3 text-xs text-gray-500">{doc.clause || '—'}</td>
+                  <td className="px-4 py-3 text-xs text-gray-500">{(doc as Document & { version?: string }).version || doc.currentVersion || '—'}</td>
+                  <td className="px-4 py-3 text-xs text-gray-500">{(doc as Document & { clause?: string }).clause || '—'}</td>
                   <td className="px-4 py-3"><StatusBadge status={doc.status} type="document" /></td>
                 </tr>
               ))}
@@ -509,18 +564,28 @@ export default function AuditDetail() {
           <Button variant="secondary" size="sm" onClick={() => navigate(`/audits/${id}/edit`)}>{t('common.edit')}</Button>
           <Button variant="secondary" size="sm" onClick={handleGenerateNcr}>{t('auditManagement.generateNcr')}</Button>
           <div className="flex items-center gap-1">
-            <select
-              value={nextStatus}
-              onChange={(e) => setNextStatus(e.target.value)}
-              className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100"
-            >
-              <option value="">{t('audit.status.draft')}</option>
-              <option value="planned">{t('audit.status.planned')}</option>
-              <option value="in_progress">{t('audit.status.inProgress')}</option>
-              <option value="completed">{t('audit.status.completed')}</option>
-              <option value="cancelled">{t('audit.status.cancelled')}</option>
-              <option value="on_hold">{t('audit.status.onHold')}</option>
-            </select>
+            {(() => {
+              const validTransitions: Record<string, string[]> = {
+                draft: ['planned', 'cancelled'],
+                planned: ['in_progress', 'cancelled'],
+                in_progress: ['completed', 'on_hold', 'cancelled'],
+                on_hold: ['in_progress', 'cancelled'],
+                completed: ['closed'],
+              };
+              const allowed = validTransitions[status] || [];
+              return (
+                <select
+                  value={nextStatus}
+                  onChange={(e) => setNextStatus(e.target.value)}
+                  className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100"
+                >
+                  <option value="">{t('auditManagement.selectNextStatus')}</option>
+                  {allowed.map(s => (
+                    <option key={s} value={s}>{t(`audit.status.${s.replace(/_([a-z])/g, (_, l) => l.toUpperCase())}`, s)}</option>
+                  ))}
+                </select>
+              );
+            })()}
             <Button variant="primary" size="sm" onClick={handleAdvanceStatus} disabled={!nextStatus || statusMutation.isPending} icon={statusMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : undefined}>
               {t('auditManagement.advanceStatus')}
             </Button>
@@ -563,15 +628,15 @@ export default function AuditDetail() {
           <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-4 sticky top-4">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-3">{t('auditManagement.auditReference')}</h3>
             {[
-              { label: 'Created By', value: createdByName || '—' },
+              { label: 'Created By', value: auditDisplay.createdBy || '—' },
               { label: 'Created At', value: auditDisplay.createdAt ? new Date(auditDisplay.createdAt).toLocaleString('en-GB') : '—' },
               { label: 'Department', value: auditDept || '—' },
-              { label: 'Auditee', value: (auditDisplay.auditees || []).map((a: any) => `${a.firstName || ''} ${a.lastName || ''}`.trim()).filter(Boolean).join(', ') || '—' },
+              { label: 'Auditee', value: (auditDisplay.auditees || []).map((a: UserType) => `${a.firstName || ''} ${a.lastName || ''}`.trim()).filter(Boolean).join(', ') || '—' },
               { label: 'ISO Standard', value: <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs font-semibold px-1.5 py-0.5 rounded">{auditDisplay.standard || 'ISO 9001:2015'}</span> },
               { label: 'ISO Clauses', value: auditClauses || '—' },
               { label: 'Status', value: <StatusBadge status={status} type="audit" /> },
               { label: 'Risk Level', value: <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Medium</span> },
-              { label: 'Open NCRs', value: <span className="text-red-600 dark:text-red-400 font-semibold">{ncrs.filter((n: any) => n.status !== 'closed').length} NCRs Open</span> },
+              { label: 'Open NCRs', value: <span className="text-red-600 dark:text-red-400 font-semibold">{ncrs.filter((n: Ncr) => n.status !== 'closed').length} NCRs Open</span> },
             ].map((item) => (
               <div key={item.label} className="py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0">
                 <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{item.label}</p>

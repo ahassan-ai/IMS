@@ -5,9 +5,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { FileText, Eye, Download } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
-import { Input } from '@/components/ui/Input';
+import { FormField } from '@/components/form/FormField';
 import { Card } from '@/components/ui/Card';
 import { reportingService } from '@/services/reporting.service';
 import toast from 'react-hot-toast';
@@ -50,7 +50,7 @@ export default function ReportGenerator() {
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
 
-  const { register, handleSubmit, getValues } = useForm<FormData>({ resolver: zodResolver(schema) });
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   const handleGenerate = async (data: FormData) => {
     setGenerating(true);
@@ -79,11 +79,11 @@ export default function ReportGenerator() {
     try {
       const blob = await reportingService.exportReport({
         type: data.reportType,
-        format: data.format as 'pdf' | 'excel' | 'pptx' | 'docx',
+        format: data.format as 'pdf' | 'excel' | 'pptx' | 'docx' | 'csv',
         dateRange: { from: data.dateFrom, to: data.dateTo },
       });
 
-      const url = window.URL.createObjectURL(new Blob([blob]));
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `report.${data.format}`);
@@ -99,25 +99,22 @@ export default function ReportGenerator() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold">{t('reports.title')}</h1>
-        <p className="text-gray-500">{t('reports.generateReport')}</p>
-      </div>
+    <PageHeader className="max-w-3xl">
 
       <Card>
         <form onSubmit={handleSubmit(handleGenerate)} className="space-y-4">
-          <Select label={t('reports.reportType')} required options={reportTypes.map(rt => ({ value: rt.value, label: t(rt.label) }))} placeholder={t('reports.selectReportType')} {...register('reportType')} />
+          <FormField name="reportType" register={register} errors={errors} label={t('reports.reportType')} required type="select" options={reportTypes.map(rt => ({ value: rt.value, label: t(rt.label) }))} placeholder={t('reports.selectReportType')} />
           <div className="grid grid-cols-2 gap-4">
-            <Input label={t('common.from')} type="date" required {...register('dateFrom')} />
-            <Input label={t('common.to')} type="date" required {...register('dateTo')} />
+            <FormField name="dateFrom" register={register} errors={errors} label={t('common.from')} required htmlType="date" />
+            <FormField name="dateTo" register={register} errors={errors} label={t('common.to')} required htmlType="date" />
           </div>
-          <Select label={t('reports.format')} required options={[
+          <FormField name="format" register={register} errors={errors} label={t('reports.format')} required type="select" options={[
             { value: 'pdf', label: t('reports.pdf') },
             { value: 'excel', label: t('reports.excel') },
+            { value: 'csv', label: t('reports.csv') },
             { value: 'pptx', label: t('reports.pptx') },
             { value: 'docx', label: t('reports.docx') },
-          ]} {...register('format')} />
+          ]} />
 
           <div className="flex gap-3 pt-4">
             <Button type="submit" loading={generating} icon={<FileText className="h-4 w-4" />}>{t('reports.generate')}</Button>
@@ -129,6 +126,6 @@ export default function ReportGenerator() {
           </div>
         </form>
       </Card>
-    </div>
+    </PageHeader>
   );
 }

@@ -6,6 +6,9 @@ import type {
   DepartmentPerformance,
   TrendData,
   ClauseHeatmapData,
+  DashboardCalendarEvent,
+  DashboardRiskHeatmap,
+  DashboardExecutiveSummary,
 } from '@/types';
 
 export const dashboardService = {
@@ -42,19 +45,19 @@ export const dashboardService = {
   },
 
   getCalendar: async (start: string, end: string) => {
-    const response = await api.get('/dashboard/calendar', {
+    const response = await api.get<DashboardCalendarEvent[]>('/dashboard/calendar', {
       params: { start, end },
     });
     return response.data;
   },
 
   getRiskHeatmap: async () => {
-    const response = await api.get('/dashboard/risk-heatmap');
+    const response = await api.get<DashboardRiskHeatmap>('/dashboard/risk-heatmap');
     return response.data;
   },
 
   getExecutiveSummary: async () => {
-    const response = await api.get('/dashboard/executive-summary');
+    const response = await api.get<DashboardExecutiveSummary>('/dashboard/executive-summary');
     return response.data;
   },
 };

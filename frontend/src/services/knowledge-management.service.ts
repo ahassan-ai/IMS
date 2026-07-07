@@ -1,10 +1,10 @@
 import api from './api';
-import type { KnowledgeArticle } from '@/types';
+import type { KnowledgeArticle, PaginatedResponse } from '@/types';
 
 export const knowledgeManagementService = {
   getAll: async (params?: Record<string, string>) => {
-    const response = await api.get<KnowledgeArticle[]>('/knowledge-management', { params });
-    return response.data;
+    const response = await api.get<PaginatedResponse<KnowledgeArticle>>('/knowledge-management', { params });
+    return response as unknown as PaginatedResponse<KnowledgeArticle>;
   },
 
   getById: async (id: string) => {
@@ -35,6 +35,14 @@ export const knowledgeManagementService = {
     const response = await api.get<KnowledgeArticle[]>('/knowledge-management/recent', {
       params: { limit: String(limit) },
     });
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/knowledge-management/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/knowledge-management/${id}/status`, { status });
     return response.data;
   },
 };

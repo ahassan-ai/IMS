@@ -30,4 +30,12 @@ export const roleService = {
     const response = await api.get<Permission[]>('/permissions');
     return response.data;
   },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/roles/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/roles/${id}/status`, { status });
+    return response.data;
+  },
 };

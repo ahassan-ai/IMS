@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import type { AuditProgram } from '@/types';
 import { auditProgramService } from '@/services/audit-program.service';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -16,9 +18,9 @@ export default function AuditMatrixView() {
     queryFn: () => auditProgramService.getAll({ limit: '100' }),
   });
 
-  const programs = (data?.data || []) as any[];
+  const programs: AuditProgram[] = (data?.data || []) as AuditProgram[];
   const selected = selectedProgram
-    ? programs.find((p: any) => p.id === selectedProgram)
+    ? programs.find((p: AuditProgram) => p.id === selectedProgram)
     : programs[0];
 
   const matrix = useMemo(() => {
@@ -50,17 +52,12 @@ export default function AuditMatrixView() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          {t('auditProgram.matrixView')}
-        </h1>
-      </div>
+    <PageHeader>
 
       {/* Program selector */}
       {programs.length > 1 && (
         <div className="flex flex-wrap gap-2">
-          {programs.map((p: any) => (
+          {programs.map((p: AuditProgram) => (
             <button
               key={p.id}
               onClick={() => setSelectedProgram(p.id)}
@@ -145,6 +142,6 @@ export default function AuditMatrixView() {
           </div>
         </div>
       )}
-    </div>
+    </PageHeader>
   );
 }

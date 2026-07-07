@@ -42,7 +42,7 @@ export function SearchBar() {
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const fetchSuggestions = useCallback(async (q: string) => {
     if (q.trim().length < 2) {
@@ -101,6 +101,8 @@ export function SearchBar() {
         <Search className={clsx('absolute top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400', direction === 'rtl' ? 'right-3' : 'left-3')} />
         <input
           ref={inputRef}
+          id="search"
+          name="search"
           type="text"
           value={query}
           onChange={(e) => handleChange(e.target.value)}

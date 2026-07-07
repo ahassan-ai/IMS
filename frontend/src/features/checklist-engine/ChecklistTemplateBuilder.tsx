@@ -20,6 +20,9 @@ interface Question {
   options?: string[];
   evidenceTypes?: string[];
   isRequired?: boolean;
+  guidanceText?: string;
+  responseType?: string;
+  clauseId?: string;
 }
 
 interface Section {
@@ -42,7 +45,7 @@ export default function ChecklistTemplateBuilder() {
   const [standards, setStandards] = useState<IsoStandard[]>([]);
 
   useEffect(() => {
-    isoStandardService.getAll().then(setStandards).catch(() => {});
+    isoStandardService.getAllStandards().then((r) => setStandards(r.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -81,13 +84,13 @@ export default function ChecklistTemplateBuilder() {
           questionText: q.questionText,
           questionType: q.questionType,
           evidenceRequired: q.evidenceRequired,
-          guidanceText: (q as any).guidanceText,
-          responseType: (q as any).responseType,
-          clauseId: (q as any).clauseId,
+          guidanceText: q.guidanceText,
+          responseType: q.responseType,
+          clauseId: q.clauseId,
           sortOrder: q.sortOrder,
         })),
       }));
-      const payload = { name, description: description || undefined, standardId: standardId || undefined, sections: cleanSections } as any;
+      const payload: Record<string, unknown> = { name, description: description || undefined, standardId: standardId || undefined, sections: cleanSections };
       if (id) {
         await checklistService.updateTemplate(id, payload);
       } else {
@@ -95,9 +98,8 @@ export default function ChecklistTemplateBuilder() {
       }
       toast.success(t('common.success'));
       navigate('/checklists');
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || t('error.generic');
-      toast.error(msg);
+    } catch {
+      toast.error(t('error.generic'));
     }
   };
 
@@ -114,8 +116,8 @@ export default function ChecklistTemplateBuilder() {
       <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-6 space-y-4">
         <Input label={t('checklist.templateName')} required placeholder="e.g. ISO 9001:2015 Full Checklist" value={name} onChange={(e) => setName(e.target.value)} />
         <div>
-          <label className="block text-sm font-medium mb-1">{t('checklist.templateDescription')}</label>
-          <textarea className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <label htmlFor="templateDescription" className="block text-sm font-medium mb-1">{t('checklist.templateDescription')}</label>
+          <textarea id="templateDescription" name="templateDescription" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
         <Select label={t('checklist.standard')} value={standardId} onChange={(e) => setStandardId(e.target.value)} options={[{ value: '', label: t('common.none') }, ...standards.map(s => ({ value: s.id, label: `${s.code} ${s.version}` }))]} />
       </div>
@@ -126,7 +128,7 @@ export default function ChecklistTemplateBuilder() {
             <div className="flex items-center gap-3">
               <GripVertical className="h-5 w-5 text-gray-400" />
               <span className="text-sm font-medium text-gray-500">{t('checklist.section')} {sIdx + 1}</span>
-              <input className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100" value={section.title} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, title: e.target.value } : s))} placeholder={t('checklist.section')} />
+              <input id={`section-${section.id}-title`} name={`section-${section.id}-title`} className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100" value={section.title} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, title: e.target.value } : s))} placeholder={t('checklist.section')} />
               <button onClick={() => setSections(sections.filter(s => s.id !== section.id))} className="p-1 text-gray-400 hover:text-critical-600"><Trash2 className="h-4 w-4" /></button>
             </div>
 
@@ -136,16 +138,16 @@ export default function ChecklistTemplateBuilder() {
                   <GripVertical className="h-4 w-4 text-gray-400 mt-2" />
                   <span className="text-xs text-gray-400 mt-2">{qIdx + 1}.</span>
                   <div className="flex-1 space-y-2">
-                    <input className="w-full px-2 py-1 rounded border border-gray-300 text-sm dark:bg-gray-900 dark:border-gray-600" value={q.questionText} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, questions: s.questions.map(qq => qq.id === q.id ? { ...qq, questionText: e.target.value } : qq) } : s))} placeholder={t('checklist.question')} />
+                    <input id={`question-${q.id}-text`} name={`question-${q.id}-text`} className="w-full px-2 py-1 rounded border border-gray-300 text-sm dark:bg-gray-900 dark:border-gray-600" value={q.questionText} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, questions: s.questions.map(qq => qq.id === q.id ? { ...qq, questionText: e.target.value } : qq) } : s))} placeholder={t('checklist.question')} />
                     <div className="flex gap-3">
-                      <select className="px-2 py-1 rounded border border-gray-300 text-sm dark:bg-gray-900 dark:border-gray-600" value={q.questionType} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, questions: s.questions.map(qq => qq.id === q.id ? { ...qq, questionType: e.target.value } : qq) } : s))}>
+                      <select id={`question-${q.id}-type`} name={`question-${q.id}-type`} className="px-2 py-1 rounded border border-gray-300 text-sm dark:bg-gray-900 dark:border-gray-600" value={q.questionType} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, questions: s.questions.map(qq => qq.id === q.id ? { ...qq, questionType: e.target.value } : qq) } : s))}>
                         <option value="yes_no">{t('checklist.yesNo')}</option>
                         <option value="text">{t('checklist.text')}</option>
                         <option value="numeric">{t('checklist.numeric')}</option>
                         <option value="multiple_choice">{t('checklist.multipleChoice')}</option>
                       </select>
                       <label className="flex items-center gap-1 text-sm text-gray-600">
-                        <input type="checkbox" checked={q.evidenceRequired} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, questions: s.questions.map(qq => qq.id === q.id ? { ...qq, evidenceRequired: e.target.checked } : qq) } : s))} className="rounded border-gray-300" />
+                        <input id={`question-${q.id}-evidence`} name={`question-${q.id}-evidence`} type="checkbox" checked={q.evidenceRequired} onChange={(e) => setSections(sections.map(s => s.id === section.id ? { ...s, questions: s.questions.map(qq => qq.id === q.id ? { ...qq, evidenceRequired: e.target.checked } : qq) } : s))} className="rounded border-gray-300" />
                         {t('checklist.evidenceRequired')}
                       </label>
                     </div>

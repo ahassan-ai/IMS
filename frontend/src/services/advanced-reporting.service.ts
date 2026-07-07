@@ -45,7 +45,7 @@ export const advancedReportingService = {
     await api.delete(`/advanced-reports/schedules/${id}`);
   },
   getExecutions: async (reportDefId?: string, limit = 50): Promise<ReportExecution[]> => {
-    const params: any = { limit };
+    const params: Record<string, string> = { limit: String(limit) };
     if (reportDefId) params.reportDefId = reportDefId;
     const res = await api.get('/advanced-reports/executions', { params });
     return res.data;

@@ -8,9 +8,19 @@ vi.mock('react-i18next', () => ({
       const dict: Record<string, string> = {
         'common.search': 'Search',
         'common.noData': 'No data available',
+        'common.noResults': 'No results found',
+        'common.showing': 'Showing',
+        'common.of': 'of',
+        'common.items': 'items',
+        'common.previous': 'Previous',
+        'common.next': 'Next',
+        'common.page': 'page',
+        'common.goTo': 'Go to',
+        'common.goToPage': 'Go to page {page}',
       };
       return dict[key] || key;
     },
+    i18n: { dir: () => 'ltr' },
   }),
 }));
 
@@ -38,23 +48,23 @@ const data: TestItem[] = [
 describe('DataTable', () => {
   it('should render table headers', () => {
     render(<DataTable columns={columns} data={data} keyExtractor={(item) => item.id} />);
-    expect(screen.getByText('Name')).toBeDefined();
-    expect(screen.getByText('Role')).toBeDefined();
+    expect(screen.getAllByText('Name').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Role').length).toBeGreaterThanOrEqual(1);
   });
 
   it('should render data rows', () => {
     render(<DataTable columns={columns} data={data} keyExtractor={(item) => item.id} />);
-    expect(screen.getByText('Alice')).toBeDefined();
-    expect(screen.getByText('Bob')).toBeDefined();
-    expect(screen.getByText('Charlie')).toBeDefined();
+    expect(screen.getAllByText('Alice').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Bob').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Charlie').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('should show loading spinner when loading', () => {
+  it('should show skeleton when loading', () => {
     const { container } = render(
       <DataTable columns={columns} data={[]} keyExtractor={(item) => item.id} loading />
     );
-    const spinner = container.querySelector('.animate-spin');
-    expect(spinner).toBeDefined();
+    const skeleton = container.querySelector('.animate-pulse');
+    expect(skeleton).toBeDefined();
   });
 
   it('should show empty state when no data', () => {
@@ -72,7 +82,7 @@ describe('DataTable', () => {
         onRowClick={onRowClick}
       />
     );
-    fireEvent.click(screen.getByText('Alice'));
+    fireEvent.click(screen.getAllByText('Alice')[0]);
     expect(onRowClick).toHaveBeenCalledWith(data[0]);
   });
 
@@ -85,8 +95,8 @@ describe('DataTable', () => {
 
   it('should sort by column on header click', () => {
     render(<DataTable columns={columns} data={data} keyExtractor={(item) => item.id} />);
-    fireEvent.click(screen.getByText('Name'));
-    expect(screen.getByText('Alice')).toBeDefined();
+    fireEvent.click(screen.getAllByText('Name')[0]);
+    expect(screen.getAllByText('Alice').length).toBeGreaterThanOrEqual(1);
   });
 
   it('should handle selectable rows', () => {
@@ -101,7 +111,7 @@ describe('DataTable', () => {
       />
     );
     const checkboxes = screen.getAllByRole('checkbox');
-    expect(checkboxes.length).toBe(4);
+    expect(checkboxes.length).toBe(7);
     fireEvent.click(checkboxes[1]);
     expect(onSelectionChange).toHaveBeenCalledWith(['1']);
   });

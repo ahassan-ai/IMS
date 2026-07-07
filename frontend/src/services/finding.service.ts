@@ -4,7 +4,7 @@ import type { Finding, PaginatedResponse } from '@/types';
 export const findingService = {
   getAll: async (params?: Record<string, string>) => {
     const response = await api.get<PaginatedResponse<Finding>>('/findings', { params });
-    return response.data;
+    return response as unknown as PaginatedResponse<Finding>;
   },
 
   getById: async (id: string) => {
@@ -31,8 +31,17 @@ export const findingService = {
     return response.data;
   },
 
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch<Finding>(`/findings/${id}`, { status });
+    return response.data;
+  },
+
   close: async (id: string, data: { closedDate: string; evidence?: string }) => {
     const response = await api.patch<Finding>(`/findings/${id}/close`, data);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/findings/${id}/duplicate`, { name });
     return response.data;
   },
 };

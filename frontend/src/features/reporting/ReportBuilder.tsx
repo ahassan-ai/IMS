@@ -184,7 +184,7 @@ export default function ReportBuilder() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Select label={t('reports.sortBy')} value={sortBy} onChange={e => setSortBy(e.target.value)}
             options={[{ value: '', label: '--' }, ...fields.map(f => ({ value: f.key, label: f.label }))]} />
-          <Select label={t('reports.sortOrder')} value={sortOrder} onChange={e => setSortOrder(e.target.value as any)}
+          <Select label={t('reports.sortOrder')} value={sortOrder} onChange={e => setSortOrder(e.target.value as 'ASC' | 'DESC')}
             options={[{ value: 'ASC', label: 'Ascending' }, { value: 'DESC', label: 'Descending' }]} />
         </div>
 

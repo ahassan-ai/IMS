@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Search, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -16,11 +17,14 @@ export function SearchInput({
   className,
 }: SearchInputProps) {
   const { t } = useTranslation();
+  const searchId = useId();
 
   return (
     <div className={clsx('relative', className)}>
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
       <input
+        id={searchId}
+        name="search"
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}

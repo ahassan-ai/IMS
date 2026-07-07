@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Clock, Mail, Calendar, Play, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Trash2, Clock, Mail, Calendar, Play, CheckCircle, XCircle, MessageCircle } from 'lucide-react';
 import { clsx } from 'clsx';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -11,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { advancedReportingService } from '@/services/advanced-reporting.service';
 import toast from 'react-hot-toast';
+import type { ReportSchedule } from '@/types';
 
 const CRON_PRESETS = [
   { value: '0 8 * * 1', label: 'Every Monday 8:00 AM' },
@@ -34,6 +36,7 @@ export default function ScheduledReports() {
     recipients: '',
     format: 'pdf',
     enabled: true,
+    recipientType: 'email' as 'email' | 'whatsapp',
   });
 
   const { data: definitions } = useQuery({ queryKey: ['report-definitions'], queryFn: advancedReportingService.getDefinitions });
@@ -46,15 +49,21 @@ export default function ScheduledReports() {
   });
 
   const createMutation = useMutation({
-    mutationFn: () => advancedReportingService.createSchedule({
-      ...newSchedule,
-      recipients: newSchedule.recipients.split(',').map(r => r.trim()).filter(Boolean),
-    }),
+    mutationFn: () => {
+      const rawRecipients = newSchedule.recipients.split(',').map(r => r.trim()).filter(Boolean);
+      const recipients = newSchedule.recipientType === 'whatsapp'
+        ? rawRecipients.map(r => r.startsWith('wa:') ? r : `wa:${r}`)
+        : rawRecipients;
+      return advancedReportingService.createSchedule({
+        ...newSchedule,
+        recipients,
+      });
+    },
     onSuccess: () => { toast.success(t('common.success')); setShowNew(false); queryClient.invalidateQueries({ queryKey: ['report-schedules'] }); },
     onError: () => toast.error(t('common.error')),
   });
 
-  const toggleEnabled = async (schedule: any) => {
+  const toggleEnabled = async (schedule: ReportSchedule) => {
     try {
       await advancedReportingService.updateSchedule(schedule.id, { enabled: !schedule.enabled });
       queryClient.invalidateQueries({ queryKey: ['report-schedules'] });
@@ -62,14 +71,11 @@ export default function ScheduledReports() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold dark:text-gray-100">{t('reports.scheduledReports')}</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('reports.scheduledHint')}</p>
-        </div>
+    <PageHeader
+      actions={
         <Button onClick={() => setShowNew(true)} icon={<Plus className="h-4 w-4" />}>{t('reports.newSchedule')}</Button>
-      </div>
+      }
+    >
 
       <div className="grid gap-4">
         {schedules?.length === 0 && (
@@ -79,7 +85,10 @@ export default function ScheduledReports() {
           </div>
         )}
 
-        {schedules?.map((s) => (
+        {schedules?.map((s) => {
+          const emailRecipients = s.recipients?.filter(r => !r.startsWith('wa:')) || [];
+          const waRecipients = s.recipients?.filter(r => r.startsWith('wa:')) || [];
+          return (
           <div key={s.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-5">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -91,7 +100,8 @@ export default function ScheduledReports() {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-gray-500">
                     <span className="font-mono">{s.cron}</span>
                     <span className="uppercase">{s.format}</span>
-                    <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{s.recipients?.length || 0}</span>
+                    {emailRecipients.length > 0 && <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{emailRecipients.length}</span>}
+                    {waRecipients.length > 0 && <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-green-500" />{waRecipients.length}</span>}
                     {s.lastRunAt && <span>Last: {new Date(s.lastRunAt).toLocaleDateString()}</span>}
                   </div>
                 </div>
@@ -107,7 +117,8 @@ export default function ScheduledReports() {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <Modal isOpen={showNew} onClose={() => setShowNew(false)} title={t('reports.newSchedule')}>
@@ -116,7 +127,20 @@ export default function ScheduledReports() {
             options={(definitions || []).map(d => ({ value: d.id, label: d.name }))} />
           <Select label="Cron Schedule" value={newSchedule.cron} onChange={e => setNewSchedule(p => ({ ...p, cron: e.target.value }))}
             options={CRON_PRESETS} />
-          <Input label="Recipients (comma-separated emails)" value={newSchedule.recipients} onChange={e => setNewSchedule(p => ({ ...p, recipients: e.target.value }))} />
+          <div className="flex items-center gap-3 mb-2">
+            <button type="button" onClick={() => setNewSchedule(p => ({ ...p, recipientType: 'email' }))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${newSchedule.recipientType === 'email' ? 'bg-primary-50 border-primary-500 text-primary-700 dark:bg-primary-900/20 dark:border-primary-500' : 'border-gray-200 text-gray-500 dark:border-gray-700'}`}>
+              <Mail className="h-4 w-4" /> Email
+            </button>
+            <button type="button" onClick={() => setNewSchedule(p => ({ ...p, recipientType: 'whatsapp' }))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${newSchedule.recipientType === 'whatsapp' ? 'bg-green-50 border-green-500 text-green-700 dark:bg-green-900/20 dark:border-green-500' : 'border-gray-200 text-gray-500 dark:border-gray-700'}`}>
+              <MessageCircle className="h-4 w-4" /> WhatsApp
+            </button>
+          </div>
+          <Input label={newSchedule.recipientType === 'email' ? t('reports.recipientsEmails') : t('reports.recipientsPhones')}
+            value={newSchedule.recipients}
+            onChange={e => setNewSchedule(p => ({ ...p, recipients: e.target.value }))}
+            placeholder={newSchedule.recipientType === 'email' ? 'email@example.com, user2@example.com' : '+966501234567, +966501234568'} />
           <Select label="Format" value={newSchedule.format} onChange={e => setNewSchedule(p => ({ ...p, format: e.target.value }))}
             options={[{ value: 'pdf', label: 'PDF' }, { value: 'excel', label: 'Excel' }]} />
           <div className="flex justify-end gap-3 pt-4">
@@ -128,6 +152,6 @@ export default function ScheduledReports() {
 
       <ConfirmDialog isOpen={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={() => { if (deleteId) deleteMutation.mutate(deleteId); setDeleteId(null); }}
         title={t('common.confirmDelete')} loading={deleteMutation.isPending} />
-    </div>
+    </PageHeader>
   );
 }

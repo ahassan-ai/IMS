@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
+import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/Input';
 
 const loginSchema = z.object({
@@ -65,18 +66,21 @@ export default function LoginPage() {
 
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border dark:border-gray-800 p-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <Input
+            <FormField
+              name="email"
+              register={register}
+              errors={errors}
               label={t('auth.email')}
-              type="email"
+              htmlType="email"
+              autoComplete="email"
               placeholder="you@company.com"
-              error={errors.email && t(errors.email.message as string, { field: t('auth.email') })}
-              {...register('email')}
             />
 
             <div className="relative">
               <Input
                 label={t('auth.password')}
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 placeholder="••••••••"
                 error={errors.password && t(errors.password.message as string, { field: t('auth.password'), min: 6 })}
                 {...register('password')}
@@ -99,12 +103,12 @@ export default function LoginPage() {
                 />
                 {t('auth.rememberMe')}
               </label>
-              <button
-                type="button"
+              <Link
+                to="/forgot-password"
                 className="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400"
               >
                 {t('auth.forgotPassword')}
-              </button>
+              </Link>
             </div>
 
             <Button type="submit" loading={isLoading} className="w-full" size="lg">

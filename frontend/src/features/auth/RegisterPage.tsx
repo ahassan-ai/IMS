@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
+import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/Input';
 
 const registerSchema = z
@@ -72,34 +73,29 @@ export default function RegisterPage() {
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border dark:border-gray-800 p-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
-              <Input
+              <FormField
+                name="firstName"
+                register={register}
+                errors={errors}
                 label={t('user.firstName')}
                 placeholder="John"
-                error={
-                  errors.firstName &&
-                  t(errors.firstName.message as string)
-                }
-                {...register('firstName')}
               />
-              <Input
+              <FormField
+                name="lastName"
+                register={register}
+                errors={errors}
                 label={t('user.lastName')}
                 placeholder="Doe"
-                error={
-                  errors.lastName &&
-                  t(errors.lastName.message as string)
-                }
-                {...register('lastName')}
               />
             </div>
 
-            <Input
+            <FormField
+              name="email"
+              register={register}
+              errors={errors}
               label={t('auth.email')}
-              type="email"
+              htmlType="email"
               placeholder="you@company.com"
-              error={
-                errors.email && t(errors.email.message as string, { field: t('auth.email') })
-              }
-              {...register('email')}
             />
 
             <div className="relative">
@@ -125,15 +121,13 @@ export default function RegisterPage() {
               </button>
             </div>
 
-            <Input
+            <FormField
+              name="confirmPassword"
+              register={register}
+              errors={errors}
               label={t('auth.confirmPassword')}
-              type="password"
+              htmlType="password"
               placeholder="••••••••"
-              error={
-                errors.confirmPassword &&
-                t(errors.confirmPassword.message as string)
-              }
-              {...register('confirmPassword')}
             />
 
             <Button type="submit" loading={isLoading} className="w-full" size="lg">

@@ -1,10 +1,10 @@
 import api from './api';
-import type { CapaRecord, EffectivenessEvaluation } from '@/types';
+import type { CapaRecord, EffectivenessEvaluation, PaginatedResponse } from '@/types';
 
 export const capaService = {
   getAll: async (params?: Record<string, string>) => {
-    const response = await api.get('/capa', { params });
-    return response.data;
+    const response = await api.get<PaginatedResponse<CapaRecord>>('/capa', { params });
+    return response as unknown as PaginatedResponse<CapaRecord>;
   },
 
   getById: async (id: string) => {
@@ -18,7 +18,7 @@ export const capaService = {
   },
 
   update: async (id: string, data: Partial<CapaRecord>) => {
-    const response = await api.put<CapaRecord>(`/capa/${id}`, data);
+    const response = await api.patch<CapaRecord>(`/capa/${id}`, data);
     return response.data;
   },
 
@@ -33,6 +33,10 @@ export const capaService = {
 
   evaluateEffectiveness: async (id: string, data: Partial<EffectivenessEvaluation>) => {
     const response = await api.post<CapaRecord>(`/capa/${id}/effectiveness`, data);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/capa/${id}/duplicate`, { name });
     return response.data;
   },
 };

@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Copy } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { BulkActionBar } from '@/components/ui/BulkActionBar';
 import { Pagination } from '@/components/ui/Pagination';
+import { DataExportButton } from '@/components/ui/DataExportButton';
+import { ImportButton } from '@/components/ui/ImportButton';
 import type { Risk } from '@/types';
 import toast from 'react-hot-toast';
 import { riskService } from '@/services/risk.service';
@@ -22,6 +26,8 @@ export default function RiskRegister() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<'delete' | null>(null);
   const [page, setPage] = useState(1);
   const limit = 25;
 
@@ -42,24 +48,60 @@ export default function RiskRegister() {
     onError: () => toast.error(t('common.error')),
   });
 
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => riskService.duplicate(id),
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      queryClient.invalidateQueries({ queryKey: ['risks'] });
+    },
+    onError: () => toast.error(t('common.error')),
+  });
+
+  const bulkDuplicateMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => riskService.duplicate(id)));
+    },
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['risks'] });
+    },
+    onError: () => toast.error(t('error.duplicateFailed')),
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => riskService.delete(id)));
+    },
+    onSuccess: () => {
+      toast.success(t('common.deleted'));
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['risks'] });
+    },
+    onError: () => toast.error(t('error.deleteFailed')),
+  });
+
   if (isError) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold dark:text-gray-100">{t('risk.title')}</h1>
+      <PageHeader>
         <div className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-8 text-center">
           <p className="text-critical-600 dark:text-critical-400 mb-4">{t('common.error')}</p>
           <Button onClick={() => refetch()}>{t('common.retry')}</Button>
         </div>
-      </div>
+      </PageHeader>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold dark:text-gray-100">{t('risk.title')}</h1>
-        <Button onClick={() => navigate('/risks/new')} icon={<Plus className="h-4 w-4" />}>{t('risk.newRisk')}</Button>
-      </div>
+    <PageHeader
+      actions={
+        <div className="flex items-center gap-2">
+          <DataExportButton entityType="risks" />
+          <ImportButton entityType="risks" onSuccess={() => queryClient.invalidateQueries({ queryKey: ['risks'] })} />
+          <Button onClick={() => navigate('/risks/new')} icon={<Plus className="h-4 w-4" />}>{t('risk.newRisk')}</Button>
+        </div>
+      }
+    >
       <DataTable
         columns={[
           { key: 'title', header: t('common.title'), sortable: true },
@@ -71,9 +113,10 @@ export default function RiskRegister() {
           { key: 'owner', header: t('risk.riskOwner'), render: (item: Risk) => item.riskOwner?.fullName || item.riskOwnerId },
           { key: 'actions', header: t('common.actions'), render: (item: Risk) => (
             <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-              <button onClick={() => navigate(`/risks/${item.id}`)} className="p-1 text-gray-400 hover:text-primary-600"><Eye className="h-4 w-4" /></button>
-              <button onClick={() => navigate(`/risks/${item.id}/edit`)} className="p-1 text-gray-400 hover:text-primary-600"><Edit className="h-4 w-4" /></button>
-              <button onClick={() => setDeleteId(item.id)} className="p-1 text-gray-400 hover:text-critical-600"><Trash2 className="h-4 w-4" /></button>
+              <button onClick={() => navigate(`/risks/${item.id}`)} className="p-1 text-gray-400 hover:text-primary-600" title={t('common.view')}><Eye className="h-4 w-4" /></button>
+              <button onClick={() => navigate(`/risks/${item.id}/edit`)} className="p-1 text-gray-400 hover:text-primary-600" title={t('common.edit')}><Edit className="h-4 w-4" /></button>
+              <button onClick={() => { duplicateMutation.mutate(item.id); }} className="p-1 text-gray-400 hover:text-primary-600" title={t('common.copy')}><Copy className="h-4 w-4" /></button>
+              <button onClick={() => setDeleteId(item.id)} className="p-1 text-gray-400 hover:text-critical-600" title={t('common.delete')}><Trash2 className="h-4 w-4" /></button>
             </div>
           )},
         ]}
@@ -81,10 +124,30 @@ export default function RiskRegister() {
         keyExtractor={(item: Risk) => item.id}
         searchable
         loading={isLoading}
+        selectable
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
         onRowClick={(item: Risk) => navigate(`/risks/${item.id}`)}
       />
-      <Pagination currentPage={page} totalPages={Math.ceil((data?.total || 0) / limit)} total={data?.total || 0} onPageChange={setPage} />
+      <Pagination currentPage={page} totalPages={Math.ceil((data?.meta?.total || 0) / limit)} total={data?.meta?.total || 0} onPageChange={setPage} />
       <ConfirmDialog isOpen={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={() => { if (deleteId) deleteMutation.mutate(deleteId); setDeleteId(null); }} loading={deleteMutation.isPending} />
-    </div>
+      <ConfirmDialog
+        isOpen={bulkAction === 'delete'}
+        onClose={() => setBulkAction(null)}
+        onConfirm={() => {
+          bulkDeleteMutation.mutate(selectedIds);
+          setBulkAction(null);
+        }}
+        loading={bulkDeleteMutation.isPending}
+      />
+
+      <BulkActionBar
+        selectedCount={selectedIds.length}
+        onDelete={() => setBulkAction('delete')}
+        onDuplicate={() => bulkDuplicateMutation.mutate(selectedIds)}
+        onClear={() => setSelectedIds([])}
+        loading={bulkDuplicateMutation.isPending || bulkDeleteMutation.isPending}
+      />
+    </PageHeader>
   );
 }

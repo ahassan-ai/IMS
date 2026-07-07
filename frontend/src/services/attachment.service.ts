@@ -7,15 +7,12 @@ export const attachmentService = {
     formData.append('sourceType', sourceType);
     formData.append('sourceId', sourceId);
     formData.append('uploadedById', uploadedById);
-    const response = await api.post('/attachments/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return response.data;
+    const response = await api.post('/attachments/upload', formData);
+    return response;
   },
 
   download: async (id: string) => {
-    const response = await api.get(`/attachments/${id}/download`, { responseType: 'blob' });
-    return response.data;
+    return await api.get(`/attachments/${id}/download`, { responseType: 'blob' }) as Blob;
   },
 
   remove: async (id: string) => {

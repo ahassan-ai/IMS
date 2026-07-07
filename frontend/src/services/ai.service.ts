@@ -13,6 +13,7 @@ export const aiService = {
       action: 'chat',
       context: data.context,
     });
+    if ('result' in response) return response as unknown as AiResponse;
     return response.data;
   },
 
@@ -37,7 +38,7 @@ export const aiService = {
   },
 
   suggestCapa: async (context: Record<string, unknown>) => {
-    const response = await api.post<AiResponse>('/ai/suggest-capa', context);
+    const response = await api.post<AiResponse>('/ai/suggest-corrective-action', context);
     return response.data;
   },
 
@@ -47,12 +48,27 @@ export const aiService = {
   },
 
   generateReport: async (context: Record<string, unknown>) => {
-    const response = await api.post<AiResponse>('/ai/generate-report', context);
+    const response = await api.post<AiResponse>('/ai/generate-audit-report', context);
     return response.data;
   },
 
   identifyHighRiskDepts: async () => {
-    const response = await api.post<AiResponse>('/ai/identify-high-risk');
+    const response = await api.post<AiResponse>('/ai/identify-high-risk-departments');
+    return response.data;
+  },
+
+  scheduleAudits: async (context: Record<string, unknown>) => {
+    const response = await api.post<AiResponse>('/ai/schedule-audits', context);
+    return response.data;
+  },
+
+  detectAnomalies: async (context: Record<string, unknown>) => {
+    const response = await api.post<AiResponse>('/ai/detect-anomalies', context);
+    return response.data;
+  },
+
+  translate: async (text: string, sourceLanguage: string, targetLanguage: string) => {
+    const response = await api.post<AiResponse>('/ai/translate', { text, sourceLanguage, targetLanguage });
     return response.data;
   },
 };

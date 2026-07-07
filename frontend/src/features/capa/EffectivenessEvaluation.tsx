@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { capaService } from '@/services/capa.service';
+import type { EffectivenessEvaluation } from '@/types';
 import toast from 'react-hot-toast';
 import { clsx } from 'clsx';
 
@@ -20,7 +21,7 @@ export function EffectivenessEvaluation({ capaId }: Props) {
   const [notes, setNotes] = useState('');
 
   const evaluationMutation = useMutation({
-    mutationFn: () => capaService.evaluateEffectiveness(capaId, { rating, notes } as any),
+    mutationFn: () => capaService.evaluateEffectiveness(capaId, { rating, notes } as unknown as Partial<EffectivenessEvaluation>),
     onSuccess: () => {
       toast.success(t('common.success'));
       queryClient.invalidateQueries({ queryKey: ['capa', capaId] });
@@ -54,8 +55,8 @@ export function EffectivenessEvaluation({ capaId }: Props) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('capa.evaluationNotes')}</label>
-        <textarea className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600" rows={4}
+        <label htmlFor="evaluationNotes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('capa.evaluationNotes')}</label>
+        <textarea id="evaluationNotes" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-600" rows={4}
           value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('capa.evaluationNotes')} />
       </div>
 

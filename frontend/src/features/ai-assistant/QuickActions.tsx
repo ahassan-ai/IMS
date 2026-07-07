@@ -8,6 +8,10 @@ import {
   AlertTriangle,
   BarChart3,
   TrendingUp,
+  Calendar,
+  Activity,
+  Languages,
+  Mic,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -24,6 +28,10 @@ const actions = [
   { key: 'predictRecurring', icon: AlertTriangle, color: 'text-orange-600 bg-orange-50 dark:bg-orange-900/30' },
   { key: 'generateReport', icon: BarChart3, color: 'text-teal-600 bg-teal-50 dark:bg-teal-900/30' },
   { key: 'identifyHighRisk', icon: TrendingUp, color: 'text-rose-600 bg-rose-50 dark:bg-rose-900/30' },
+  { key: 'scheduleAudits', icon: Calendar, color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30' },
+  { key: 'detectAnomalies', icon: Activity, color: 'text-cyan-600 bg-cyan-50 dark:bg-cyan-900/30' },
+  { key: 'translateReport', icon: Languages, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30' },
+  { key: 'voiceAssistant', icon: Mic, color: 'text-violet-600 bg-violet-50 dark:bg-violet-900/30' },
 ];
 
 export function QuickActions({ onAction }: QuickActionsProps) {

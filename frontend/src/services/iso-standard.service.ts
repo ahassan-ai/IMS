@@ -1,4 +1,5 @@
 import api from './api';
+import type { PaginatedResponse } from '@/types';
 
 export interface IsoStandard {
   id: string;
@@ -6,7 +7,7 @@ export interface IsoStandard {
   code: string;
   version: string;
   description?: string;
-  isActive?: boolean;
+  status?: 'draft' | 'published' | 'active' | 'archived' | 'obsolete';
   createdAt?: string;
   updatedAt?: string;
 }
@@ -22,9 +23,13 @@ export interface IsoClause {
 }
 
 export const isoStandardService = {
-  getAll: async () => {
-    const response = await api.get<IsoStandard[]>('/iso-standards');
-    return response.data;
+  getAll: async (params?: Record<string, string>) => {
+    const response = await api.get<PaginatedResponse<IsoStandard>>('/iso-standards', { params });
+    return response as unknown as PaginatedResponse<IsoStandard>;
+  },
+  getAllStandards: async () => {
+    const response = await api.get<PaginatedResponse<IsoStandard>>('/iso-standards', { params: { page: '1', limit: '100' } });
+    return response as unknown as PaginatedResponse<IsoStandard>;
   },
   getById: async (id: string) => {
     const response = await api.get<IsoStandard>(`/iso-standards/${id}`);
@@ -41,8 +46,8 @@ export const isoStandardService = {
   delete: async (id: string) => {
     await api.delete(`/iso-standards/${id}`);
   },
-  getAllClauses: async () => {
-    const response = await api.get<IsoClause[]>('/iso-standards/clauses/all');
+  getAllClauses: async (params?: Record<string, string>) => {
+    const response = await api.get('/iso-standards/clauses/all', { params });
     return response.data;
   },
   addClause: async (standardId: string, data: Partial<IsoClause>) => {
@@ -56,8 +61,20 @@ export const isoStandardService = {
   deleteClause: async (clauseId: string) => {
     await api.delete(`/iso-standards/clauses/${clauseId}`);
   },
+  duplicateClause: async (clauseId: string) => {
+    const response = await api.post<IsoClause>(`/iso-standards/clauses/${clauseId}/duplicate`);
+    return response.data;
+  },
   getClauseTree: async (standardId: string) => {
     const response = await api.get(`/iso-standards/${standardId}/clause-tree`);
+    return response.data;
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/iso-standards/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/iso-standards/${id}/status`, { status });
     return response.data;
   },
 };

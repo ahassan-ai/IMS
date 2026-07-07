@@ -1,4 +1,5 @@
 import api from './api';
+import type { PaginatedResponse } from '@/types';
 
 export interface Project {
   id: string;
@@ -15,9 +16,9 @@ export interface Project {
 }
 
 export const projectService = {
-  getAll: async () => {
-    const response = await api.get<Project[]>('/projects');
-    return response.data;
+  getAll: async (params?: Record<string, string>) => {
+    const response = await api.get<PaginatedResponse<Project>>('/projects', { params });
+    return response as unknown as PaginatedResponse<Project>;
   },
   getById: async (id: string) => {
     const response = await api.get<Project>(`/projects/${id}`);
@@ -33,5 +34,13 @@ export const projectService = {
   },
   delete: async (id: string) => {
     await api.delete(`/projects/${id}`);
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/projects/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/projects/${id}/status`, { status });
+    return response.data;
   },
 };

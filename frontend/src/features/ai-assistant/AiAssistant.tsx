@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { clsx } from 'clsx';
 import { QuickActions } from './QuickActions';
 import { AiResult } from './AiResult';
+import { VoiceAssistant } from './VoiceAssistant';
 import { aiService } from '@/services/ai.service';
 import type { AiResponse } from '@/types';
 
@@ -25,15 +26,19 @@ const actionMethodMap: Record<string, (ctx: Record<string, unknown>) => Promise<
   predictRecurring: aiService.predictRecurring,
   generateReport: aiService.generateReport,
   identifyHighRisk: aiService.identifyHighRiskDepts,
+  scheduleAudits: aiService.scheduleAudits,
+  detectAnomalies: aiService.detectAnomalies,
 };
 
 export default function AiAssistant() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      content: "Hello! I'm your AI audit assistant. How can I help you with your audit processes today?",
+      content: i18n.language === 'ar'
+        ? 'مرحباً! أنا مساعد التدقيق الذكي. كيف يمكنني مساعدتك اليوم؟'
+        : "Hello! I'm your AI audit assistant. How can I help you today?",
       timestamp: new Date(),
     },
   ]);
@@ -45,7 +50,7 @@ export default function AiAssistant() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const addAssistantMessage = (content: string, structuredData?: Record<string, unknown>) => {
+  const addAssistantMessage = useCallback((content: string, structuredData?: Record<string, unknown>) => {
     const assistantMsg: Message = {
       id: (Date.now() + 1).toString(),
       role: 'assistant',
@@ -54,15 +59,25 @@ export default function AiAssistant() {
       timestamp: new Date(),
     };
     setMessages((prev) => [...prev, assistantMsg]);
-  };
+  }, []);
 
-  const handleSend = async () => {
-    if (!input.trim() || thinking) return;
+  const speakResponse = useCallback((text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
+  }, [i18n.language]);
+
+  const handleSend = async (textOverride?: string) => {
+    const messageText = textOverride !== undefined ? textOverride : input;
+    if (!messageText.trim() || thinking) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: messageText,
       timestamp: new Date(),
     };
 
@@ -71,16 +86,50 @@ export default function AiAssistant() {
     setThinking(true);
 
     try {
-      const response = await aiService.chat({ message: input });
-      addAssistantMessage(response.result, response.structuredData);
+      const response = await aiService.chat({ message: messageText });
+      const resultText = response.result || (typeof response === 'string' ? response as unknown as string : JSON.stringify(response, null, 2));
+      addAssistantMessage(resultText, response.structuredData);
+      if (resultText) speakResponse(resultText);
     } catch {
-      addAssistantMessage('Sorry, an error occurred while processing your request. Please try again.');
+      const errorMsg = i18n.language === 'ar'
+        ? 'عذراً، حدث خطأ أثناء معالجة طلبك. الرجاء المحاولة مرة أخرى.'
+        : 'Sorry, an error occurred while processing your request. Please try again.';
+      addAssistantMessage(errorMsg);
     } finally {
       setThinking(false);
     }
   };
 
   const handleQuickAction = async (action: string) => {
+    if (action === 'voiceAssistant') return;
+
+    if (action === 'translateReport') {
+      const lastAssistantMsg = [...messages].reverse().find(m => m.role === 'assistant' && m.id !== 'welcome');
+      if (!lastAssistantMsg) {
+        addAssistantMessage(
+          i18n.language === 'ar'
+            ? 'الرجاء إرسال رسالة أولاً لترجمتها.'
+            : 'Please send a message first to translate it.'
+        );
+        return;
+      }
+      setThinking(true);
+      try {
+        const sourceLang = i18n.language === 'ar' ? 'ar' : 'en';
+        const targetLang = i18n.language === 'ar' ? 'en' : 'ar';
+        const result = await aiService.translate(lastAssistantMsg.content, sourceLang, targetLang);
+        const translatedText = (result as unknown as Record<string, string>)?.translatedText || result?.result || JSON.stringify(result);
+        addAssistantMessage(translatedText, { translation: { source: lastAssistantMsg.content, sourceLang, targetLang } });
+      } catch {
+        addAssistantMessage(
+          i18n.language === 'ar' ? 'عذراً، حدث خطأ في الترجمة.' : 'Sorry, translation failed.'
+        );
+      } finally {
+        setThinking(false);
+      }
+      return;
+    }
+
     const userMsg: Message = {
       id: Date.now().toString(),
       role: 'user',
@@ -92,16 +141,29 @@ export default function AiAssistant() {
 
     try {
       const method = actionMethodMap[action];
-      const response = method
-        ? await method({ action, prompt: t(`ai.${action}`) })
-        : await aiService.chat({ message: t(`ai.${action}`) });
-      addAssistantMessage(response.result, response.structuredData);
+      let response: AiResponse;
+      if (method) {
+        response = await method({ action, prompt: t(`ai.${action}`) });
+      } else {
+        response = await aiService.chat({ message: t(`ai.${action}`) });
+      }
+      const resultText = response.result || (response as unknown as Record<string, string>)?.summary || JSON.stringify(response, null, 2);
+      const structuredData = response.structuredData || (Object.keys(response).length > 0 ? response as unknown as Record<string, unknown> : undefined);
+      addAssistantMessage(resultText, structuredData);
+      if (resultText) speakResponse(resultText);
     } catch {
-      addAssistantMessage('Sorry, an error occurred while processing your request. Please try again.');
+      const errorMsg = i18n.language === 'ar'
+        ? 'عذراً، حدث خطأ أثناء معالجة طلبك.'
+        : 'Sorry, an error occurred while processing your request.';
+      addAssistantMessage(errorMsg);
     } finally {
       setThinking(false);
     }
   };
+
+  const handleVoiceTranscript = useCallback((text: string) => {
+    handleSend(text);
+  }, []);
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)] max-w-4xl mx-auto">
@@ -150,6 +212,10 @@ export default function AiAssistant() {
       </div>
 
       <div className="flex gap-3">
+        <VoiceAssistant
+          onTranscript={handleVoiceTranscript}
+          isProcessing={thinking}
+        />
         <input
           type="text"
           value={input}
@@ -158,7 +224,7 @@ export default function AiAssistant() {
           placeholder={t('ai.placeholder')}
           className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100"
         />
-        <Button onClick={handleSend} disabled={thinking || !input.trim()} icon={<Send className="h-4 w-4" />}>
+        <Button onClick={() => handleSend()} disabled={thinking || !input.trim()} icon={<Send className="h-4 w-4" />}>
           {t('ai.send')}
         </Button>
       </div>

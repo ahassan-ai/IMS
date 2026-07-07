@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 
 interface RiskHeatMapData {
   category: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface RiskHeatMapProps {
@@ -39,7 +39,7 @@ const levelLabels: Record<string, string> = {
   critical: 'Critical',
 };
 
-export function RiskHeatMap({ heatmap, categories, levels, overview }: RiskHeatMapProps) {
+export function RiskHeatMap({ heatmap, categories: _categories, levels, overview }: RiskHeatMapProps) {
   const { t } = useTranslation();
 
   const getCellIntensity = (count: number, level: string): string => {
@@ -49,14 +49,6 @@ export function RiskHeatMap({ heatmap, categories, levels, overview }: RiskHeatM
     if (idx === 2) return levelColors.medium;
     if (idx === 3) return levelColors.high;
     return levelColors.critical;
-  };
-
-  const getStatusColor = (value: number, type: 'good' | 'bad') => {
-    if (value === 0) return 'text-gray-400';
-    if (type === 'bad') {
-      return value > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400';
-    }
-    return value > 0 ? 'text-green-600 dark:text-green-400' : 'text-gray-400';
   };
 
   return (

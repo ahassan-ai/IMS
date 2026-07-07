@@ -57,7 +57,7 @@ export default function WorkflowInstanceView() {
   const availableTransitions = transitions.filter((t) => t.fromStageId === instance.currentStageId);
 
   const getStageIcon = (type: string) => {
-    const icons: Record<string, any> = { start: Play, end: Square, task: CheckSquare, approval: AlertCircle, condition: GitBranch };
+    const icons: Record<string, React.ComponentType<{ className?: string }>> = { start: Play, end: Square, task: CheckSquare, approval: AlertCircle, condition: GitBranch };
     const Icon = icons[type] || CheckSquare;
     return <Icon className="w-4 h-4" />;
   };
@@ -234,8 +234,9 @@ export default function WorkflowInstanceView() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">{t('common.comments')}</label>
+              <label htmlFor="transitionComment" className="block text-sm font-medium mb-1">{t('common.comments')}</label>
               <textarea
+                id="transitionComment"
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 rows={3}
                 value={comment}

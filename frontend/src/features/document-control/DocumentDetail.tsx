@@ -33,7 +33,7 @@ export default function DocumentDetail() {
     if (id) {
       documentService.getById(id).then((document) => {
         setDoc(document);
-        setApprovals((document as any).approvals || []);
+        setApprovals(document.approvals || []);
       }).finally(() => setLoading(false));
 
       documentService.download(id).then((blob) => {
@@ -63,7 +63,7 @@ export default function DocumentDetail() {
       toast.success(t('common.success'));
       const updated = await documentService.getById(id);
       setDoc(updated);
-      setApprovals((updated as any).approvals || []);
+      setApprovals(updated.approvals || []);
     } catch {
       toast.error(t('common.error'));
     }
@@ -78,7 +78,7 @@ export default function DocumentDetail() {
       toast.success(t('common.success'));
       const updated = await documentService.getById(id);
       setDoc(updated);
-      setApprovals((updated as any).approvals || []);
+      setApprovals(updated.approvals || []);
     } catch {
       toast.error(t('common.error'));
     }
@@ -119,23 +119,23 @@ export default function DocumentDetail() {
     { id: 'details', label: t('common.details'), icon: <FileText className="h-4 w-4" />, content: (
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card title={t('document.documentNumber')} value={(doc as any).code || (doc as any).documentNumber || doc.code || '—'} />
+          <Card title={t('document.documentNumber')} value={doc.code || (doc as Document & { documentNumber?: string }).documentNumber || '—'} />
           <Card title={t('document.documentType')} value={t('document.' + doc.type)} />
           <Card title={t('document.version')} value={<Badge>v{doc.currentVersion}</Badge>} />
           <Card title={t('document.status')} value={<StatusBadge status={doc.status} type="document" />} />
           <Card title={t('document.owner')} value={
-            (doc as any).owner
-              ? [(doc as any).owner.firstName, (doc as any).owner.lastName].filter(Boolean).join(' ') || (doc as any).owner.email
+            doc.owner
+              ? [doc.owner.firstName, doc.owner.lastName].filter(Boolean).join(' ') || doc.owner.email
               : doc.ownerId || '—'
           } />
-          <Card title={t('document.department')} value={(doc as any).department?.name || doc.departmentId || '—'} />
-          <Card title={t('document.issueDate')} value={(doc as any).issueDate ? new Date((doc as any).issueDate).toLocaleDateString() : '—'} />
-          <Card title={t('document.pageCount')} value={(doc as any).pageCount || '—'} />
-          <Card title={t('document.lastModifiedDate')} value={(doc as any).lastModifiedDate ? new Date((doc as any).lastModifiedDate).toLocaleDateString() : '—'} />
-          <Card title={t('document.format')} value={(doc as any).format ? t(`document.format${(doc as any).format.charAt(0).toUpperCase() + (doc as any).format.slice(1)}`) : '—'} />
-          <Card title={t('document.media')} value={(doc as any).media || '—'} />
-          <Card title={t('document.language')} value={(doc as any).language || '—'} />
-          <Card title={t('document.retentionPeriod')} value={(doc as any).retentionPeriod || '—'} />
+          <Card title={t('document.department')} value={doc.department?.name || doc.departmentId || '—'} />
+          <Card title={t('document.issueDate')} value={doc.issueDate ? new Date(doc.issueDate).toLocaleDateString() : '—'} />
+          <Card title={t('document.pageCount')} value={doc.pageCount || '—'} />
+          <Card title={t('document.lastModifiedDate')} value={doc.lastModifiedDate ? new Date(doc.lastModifiedDate).toLocaleDateString() : '—'} />
+          <Card title={t('document.format')} value={doc.format ? t(`document.format${doc.format.charAt(0).toUpperCase() + doc.format.slice(1)}`) : '—'} />
+          <Card title={t('document.media')} value={doc.media || '—'} />
+          <Card title={t('document.language')} value={doc.language || '—'} />
+          <Card title={t('document.retentionPeriod')} value={doc.retentionPeriod || '—'} />
         </div>
         <Card title={t('document.keywords')}>
           <div className="flex gap-2 flex-wrap">

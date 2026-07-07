@@ -10,6 +10,7 @@ describe('useAuthStore', () => {
       isAuthenticated: false,
       permissionSet: new Set<string>(),
       roleSet: new Set<string>(),
+      _hydrated: true,
     });
     window.localStorage.clear();
   });
@@ -51,12 +52,25 @@ describe('useAuthStore', () => {
     useAuthStore.getState().setUser({
       ...mockUser,
       permissions: [
-        { id: '2', name: 'Update Users', slug: 'users:update', module: 'users', action: 'update' },
+        { id: '2', name: 'Update Users', slug: 'users:write', module: 'users', action: 'write' },
       ],
     } as unknown as User);
 
-    expect(useAuthStore.getState().hasPermission('users', 'update')).toBe(true);
+    expect(useAuthStore.getState().hasPermission('users', 'write')).toBe(true);
     expect(useAuthStore.getState().hasPermission('users', 'read')).toBe(false);
+  });
+
+  it('should preserve existing permissions when setUser receives user without permissions', () => {
+    useAuthStore.getState().setAuth(mockUser, 'test-token');
+    expect(useAuthStore.getState().hasPermission('users', 'read')).toBe(true);
+
+    useAuthStore.getState().setUser({
+      ...mockUser,
+      permissions: [],
+      roles: [],
+    } as unknown as User);
+
+    expect(useAuthStore.getState().hasPermission('users', 'read')).toBe(true);
   });
 
   it('should update access token', () => {

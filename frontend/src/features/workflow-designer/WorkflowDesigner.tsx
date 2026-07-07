@@ -20,7 +20,7 @@ interface CanvasNode {
   type: string;
   positionX: number;
   positionY: number;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
   assignableRoles: string[];
   assignableUsers: string[];
 }
@@ -33,7 +33,7 @@ interface CanvasEdge {
   name: string;
   label: string;
   conditionExpression: string;
-  conditionConfig: Record<string, any>;
+  conditionConfig: Record<string, unknown>;
   isAutomatic: boolean;
 }
 
@@ -499,16 +499,18 @@ export default function WorkflowDesigner() {
       <Modal isOpen={showDefinitionModal} onClose={() => { if (!isNew) setShowDefinitionModal(false); }} title={t('workflowDesigner.workflowSettings')}>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
+            <label htmlFor="defName" className="block text-sm font-medium mb-1">{t('common.name')}</label>
             <input
+              id="defName"
               className="w-full border rounded-lg px-3 py-2 text-sm"
               value={definition.name}
               onChange={(e) => setDefinition((prev) => ({ ...prev, name: e.target.value }))}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{t('common.description')}</label>
+            <label htmlFor="defDescription" className="block text-sm font-medium mb-1">{t('common.description')}</label>
             <textarea
+              id="defDescription"
               className="w-full border rounded-lg px-3 py-2 text-sm"
               rows={3}
               value={definition.description || ''}
@@ -516,8 +518,9 @@ export default function WorkflowDesigner() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{t('workflowDesigner.entityType')}</label>
+            <label htmlFor="defEntityType" className="block text-sm font-medium mb-1">{t('workflowDesigner.entityType')}</label>
             <select
+              id="defEntityType"
               className="w-full border rounded-lg px-3 py-2 text-sm"
               value={definition.entityType}
               onChange={(e) => setDefinition((prev) => ({ ...prev, entityType: e.target.value }))}
@@ -555,16 +558,18 @@ export default function WorkflowDesigner() {
       <Modal isOpen={showStageModal} onClose={() => setShowStageModal(false)} title={selectedNode ? t('workflowDesigner.editStage') : t('workflowDesigner.addStage')}>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
+            <label htmlFor="stageName" className="block text-sm font-medium mb-1">{t('common.name')}</label>
             <input
+              id="stageName"
               className="w-full border rounded-lg px-3 py-2 text-sm"
               value={newStage.name}
               onChange={(e) => setNewStage((prev) => ({ ...prev, name: e.target.value }))}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{t('workflowDesigner.label')}</label>
+            <label htmlFor="stageLabel" className="block text-sm font-medium mb-1">{t('workflowDesigner.label')}</label>
             <input
+              id="stageLabel"
               className="w-full border rounded-lg px-3 py-2 text-sm"
               value={newStage.label || ''}
               onChange={(e) => setNewStage((prev) => ({ ...prev, label: e.target.value }))}
@@ -614,8 +619,9 @@ export default function WorkflowDesigner() {
             </>
           )}
           <div>
-            <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
+            <label htmlFor="edgeName" className="block text-sm font-medium mb-1">{t('common.name')}</label>
             <input
+              id="edgeName"
               className="w-full border rounded-lg px-3 py-2 text-sm"
               value={newEdge.name || ''}
               onChange={(e) => {
@@ -648,11 +654,12 @@ export default function WorkflowDesigner() {
             </h4>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium mb-1">{t('workflowDesigner.field')}</label>
+                <label htmlFor="condField" className="block text-xs font-medium mb-1">{t('workflowDesigner.field')}</label>
                 <input
+                  id="condField"
                   className="w-full border rounded-lg px-3 py-2 text-sm"
                   placeholder="e.g. severity"
-                  value={newEdge.conditionConfig?.field || ''}
+                  value={(newEdge.conditionConfig?.field as string) || ''}
                   onChange={(e) => {
                     const cfg = { ...newEdge.conditionConfig, field: e.target.value };
                     setNewEdge((prev) => ({ ...prev, conditionConfig: cfg }));
@@ -663,10 +670,11 @@ export default function WorkflowDesigner() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">{t('workflowDesigner.operator')}</label>
+                <label htmlFor="condOperator" className="block text-xs font-medium mb-1">{t('workflowDesigner.operator')}</label>
                 <select
+                  id="condOperator"
                   className="w-full border rounded-lg px-3 py-2 text-sm"
-                  value={newEdge.conditionConfig?.operator || 'equals'}
+                  value={(newEdge.conditionConfig?.operator as string) || 'equals'}
                   onChange={(e) => {
                     const cfg = { ...newEdge.conditionConfig, operator: e.target.value };
                     setNewEdge((prev) => ({ ...prev, conditionConfig: cfg }));
@@ -682,11 +690,12 @@ export default function WorkflowDesigner() {
               </div>
             </div>
             <div className="mt-2">
-              <label className="block text-xs font-medium mb-1">{t('workflowDesigner.value')}</label>
+              <label htmlFor="condValue" className="block text-xs font-medium mb-1">{t('workflowDesigner.value')}</label>
               <input
+                id="condValue"
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 placeholder="e.g. critical"
-                value={newEdge.conditionConfig?.value || ''}
+                value={(newEdge.conditionConfig?.value as string) || ''}
                 onChange={(e) => {
                   const cfg = { ...newEdge.conditionConfig, value: e.target.value };
                   setNewEdge((prev) => ({ ...prev, conditionConfig: cfg }));

@@ -22,6 +22,7 @@
     "riskMatrix": "مصفوفة المخاطر",
     "managementReview": "مراجعة الإدارة",
     "reports": "التقارير",
+    "predictiveAnalytics": "التحليلات التنبؤية",
     "aiAssistant": "المساعد الذكي",
     "settings": "الإعدادات",
     "logout": "تسجيل الخروج",
@@ -29,10 +30,22 @@
     "users": "المستخدمون",
     "roles": "الأدوار",
     "departments": "الإدارات",
+    "organizations": "الشركات / المؤسسات",
     "sites": "المواقع",
     "isoStandards": "معايير الأيزو",
+    "certificates": "الشهادات",
+    "suppliers": "الموردون",
+    "customerSatisfaction": "رضا العملاء",
+    "assetManagement": "إدارة الأصول",
+    "meetings": "الاجتماعات",
+    "suggestions": "المقترحات",
+    "training": "التدريب",
+    "ohs": "السلامة والصحة المهنية",
     "projects": "المشاريع",
+    "backup": "النسخ الاحتياطي",
     "referenceData": "البيانات التعريفية",
+    "people": "الأشخاص",
+    "automation": "أتمتة العمليات",
     "section": {
       "overview": "نظرة عامة",
       "audit": "إدارة التدقيقات",
@@ -42,13 +55,33 @@
       "management": "الإدارة",
       "knowledge": "إدارة المعرفة",
       "tools": "الأدوات",
+      "documents": "الوثائق",
+      "automationAI": "الأتمتة والذكاء",
       "system": "النظام",
       "referenceData": "البيانات المرجعية",
-      "automation": "الأتمتة"
+      "administration": "الإدارة",
+      "analytics": "التحليلات",
+      "governance": "الحوكمة والامتثال"
     },
     "workflowDesigner": "مصمم سير العمل",
     "approvalMatrix": "مصفوفة الموافقات",
-    "knowledge": "إدارة المعرفة"
+    "knowledge": "المعرفة",
+    "compliance": "الامتثال",
+    "digitalSignatures": "التوقيعات الرقمية",
+    "esignatures": "التوقيعات الإلكترونية",
+    "governance": "الحوكمة",
+    "governanceDashboard": "لوحة الحوكمة"
+  },
+  "governance": {
+    "dashboard": "لوحة حوكمة النظام",
+    "subtitle": "أداء الحوكمة والامتثال لنظام الإدارة المتكامل",
+    "governanceScore": "درجة الحوكمة",
+    "findings": "نتائج التدقيق",
+    "digitalSignatures": "التوقيعات الرقمية",
+    "blockchainAnchors": "تثبيت سلسلة الكتل",
+    "imsDimensions": "أبعاد أداء نظام الإدارة المتكامل",
+    "complianceOverview": "نظرة عامة على الامتثال والخصوصية",
+    "auditStatus": "توزيع حالات التدقيق"
   },
   "audit": {
     "status": {
@@ -61,6 +94,26 @@
       "approved": "معتمد",
       "onHold": "معلق",
       "closed": "مغلق"
+    },
+    "statusDescription": {
+      "draft": "البيانات الأولية للتدقيق قيد الإعداد، ويمكن تعديل جميع المعلومات قبل التقديم",
+      "planned": "تم تحديد نطاق التدقيق وفريق التدقيق والتواريخ المخططة، وهو جاهز للبدء",
+      "inProgress": "جاري تنفيذ التدقيق في الموقع، ويتضمن الاجتماع الافتتاحي وجمع الأدلة والمقابلات",
+      "completed": "تم الانتهاء من جمع جميع الأدلة وعقد الاجتماع الختامي، وإعداد تقرير التدقيق",
+      "awaitingFollowup": "بانتظار متابعة إجراءات الإغلاق للنتائج و NCRs المرتبطة",
+      "closed": "تم إغلاق التدقيق بالكامل بعد متابعة جميع الإجراءات التصحيحية والموافقة عليها",
+      "overdue": "تجاوز التدقيق التاريخ المخطط للانتهاء ويتطلب اتخاذ إجراء عاجل",
+      "cancelled": "تم إلغاء التدقيق لأسباب إدارية أو فنية",
+      "onHold": "تم تعليق التدقيق مؤقتاً لحين توفر المتطلبات اللازمة"
+    },
+    "referenceData": {
+      "draft": { "action": "إعداد خطة التدقيق وتحديد النطاق والفريق", "responsible": "رئيس المدققين" },
+      "planned": { "action": "الموافقة على خطة التدقيق وجدولتها", "responsible": "مدير الجودة" },
+      "inProgress": { "action": "تنفيذ التدقيق وجمع الأدلة والمقابلات", "responsible": "فريق التدقيق" },
+      "completed": { "action": "إعداد التقرير الختامي وعرض النتائج", "responsible": "رئيس المدققين" },
+      "closed": { "action": "متابعة إغلاق النتائج وأرشفة التدقيق", "responsible": "إدارة الجودة" },
+      "cancelled": { "action": "توثيق أسباب الإلغاء", "responsible": "إدارة الجودة" },
+      "onHold": { "action": "تحديث حالة التعليق والمتطلبات", "responsible": "رئيس المدققين" }
     },
     "type": {
       "internal": "داخلي",
@@ -102,7 +155,29 @@
     "clauses": "البند",
     "newStandard": "مواصفة ISO جديدة",
     "editStandard": "تعديل مواصفة ISO",
-    "subtitle": "إدارة مواصفات ISO وبنودها"
+    "subtitle": "إدارة مواصفات ISO وبنودها",
+    "clausesSubtitle": "إدارة بنود ISO ومتطلباتها",
+    "status": {
+      "draft": "مسودة",
+      "published": "منشور",
+      "active": "نشط",
+      "archived": "مؤرشف",
+      "obsolete": "ملغي"
+    },
+    "statusDescription": {
+      "draft": "المواصفة قيد الإعداد ومحتواها قيد التطوير",
+      "published": "تم نشر المواصفة وهي متاحة لتبنيها من قبل المنظمة",
+      "active": "المواصفة مطبقة بنشاط في جميع أنحاء المنظمة",
+      "archived": "المواصفة لم تعد تُستخدم بنشاط لكن تم الاحتفاظ بها كمرجع",
+      "obsolete": "تم استبدال المواصفة بإصدار أحدث"
+    },
+    "referenceData": {
+      "draft": { "action": "تطوير محتوى المواصفة ومراجعة البنود", "responsible": "فريق الجودة" },
+      "published": { "action": "التواصل مع متطلبات المواصفة للإدارات المعنية", "responsible": "مدير الجودة" },
+      "active": { "action": "ضمان الامتثال للمتطلبات في جميع أنحاء المنظمة", "responsible": "مدير الجودة" },
+      "archived": { "action": "الاحتفاظ كمرجع تاريخي ودعم الانتقال", "responsible": "مدير الجودة" },
+      "obsolete": { "action": "الاستبدال بإصدار أحدث وتحديث المراجع", "responsible": "مدير الجودة" }
+    }
   },
   "finding": {
     "severity": {
@@ -118,6 +193,20 @@
       "accepted": "مقبول",
       "rejected": "مرفوض",
       "closed": "مغلق"
+    },
+    "statusDescription": {
+      "open": "تم تسجيل نتيجة التدقيق وهي مفتوحة وتحتاج إلى مراجعة من قبل المسؤول المختص",
+      "underReview": "النتيجة قيد المراجعة والتحقق من صحتها من قبل فريق المراجعة",
+      "accepted": "تم قبول النتيجة ويجري العمل على اتخاذ الإجراءات اللازمة",
+      "rejected": "تم رفض النتيجة بعد المراجعة لعدم توفر الأدلة الكافية",
+      "closed": "تم إغلاق النتيجة بعد اتخاذ الإجراءات التصحيحية اللازمة"
+    },
+    "referenceData": {
+      "open": { "action": "مراجعة النتيجة وتحديد مدى صحتها", "responsible": "مسؤول المراجعة" },
+      "underReview": { "action": "التحقق من الأدلة وتقييم النتيجة", "responsible": "فريق المراجعة" },
+      "accepted": { "action": "اتخاذ الإجراءات التصحيحية اللازمة", "responsible": "الإدارة المعنية" },
+      "rejected": { "action": "توثيق أسباب الرفض وإغلاق النتيجة", "responsible": "فريق المراجعة" },
+      "closed": { "action": "توثيق الإجراءات المتخذة وأرشفة النتيجة", "responsible": "إدارة الجودة" }
     }
   },
   "ncr": {
@@ -131,6 +220,26 @@
       "closed": "مغلق",
       "rejected": "مرفوض"
     },
+    "statusDescription": {
+      "issued": "تم إصدار تقرير عدم المطابقة (NCR) بناءً على نتيجة تدقيق أو ملاحظة",
+      "acknowledged": "تم استلام وإقرار عدم المطابقة من قبل الإدارة المسؤولة وجارٍ تحليل الموقف",
+      "underInvestigation": "جاري تحليل السبب الجذري لعدم المطابقة باستخدام أدوات مثل 5 لماذا أو سمكة إيشيكاوا",
+      "actionPlanned": "تم تحديد الإجراء التصحيحي المناسب وجدولته ومعرفة المسؤول عن التنفيذ",
+      "implemented": "تم تنفيذ الإجراء التصحيحي المخطط له في الموقع",
+      "verified": "تم التحقق من فعالية الإجراء التصحيحي من قبل فريق التدقيق أو المسؤول المختص",
+      "closed": "تم إغلاق NCR بعد التأكد من فعالية الإجراء التصحيحي وحل عدم المطابقة",
+      "rejected": "تم رفض NCR لعدم توفر الأدلة الكافية أو عدم صحة عدم المطابقة"
+    },
+    "referenceData": {
+      "issued": { "action": "تعيين NCR للإدارة المسؤولة للإقرار", "responsible": "رئيس المدققين / فريق الجودة" },
+      "acknowledged": { "action": "تحليل عدم المطابقة وتعيين فريق التحقيق", "responsible": "مدير الإدارة" },
+      "underInvestigation": { "action": "إجراء تحليل السبب الجذري باستخدام الأدوات المناسبة", "responsible": "فريق التحقيق" },
+      "actionPlanned": { "action": "تحديد وجدولة خطة الإجراء التصحيحي", "responsible": "مالك الإجراء" },
+      "implemented": { "action": "تنفيذ الإجراءات التصحيحية وتوثيق الأدلة", "responsible": "مالك الإجراء" },
+      "verified": { "action": "التحقق من فعالية الإجراءات المنفذة", "responsible": "فريق الجودة / التدقيق" },
+      "closed": { "action": "توثيق الإغلاق وأرشفة سجل NCR", "responsible": "مدير الجودة" },
+      "rejected": { "action": "توثيق أسباب الرفض وإغلاق NCR", "responsible": "فريق الجودة" }
+    },
     "rootCauseMethod": {
       "5why": "لماذا الخمسة",
       "fishbone": "سمكة إيشيكاوا",
@@ -140,6 +249,9 @@
       "other": "أخرى"
     },
     "title": "تقارير عدم المطابقة",
+    "subtitle": "إدارة تقارير عدم المطابقة وتحليل الأسباب الجذرية",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "ncDetails": "تفاصيل عدم المطابقة",
     "newNcr": "NCR جديد",
     "editNcr": "تعديل NCR",
     "ncrReference": "مرجع NCR",
@@ -190,6 +302,28 @@
       "notEffective": "غير فعال",
       "closed": "مغلق"
     },
+    "statusDescription": {
+      "draft": "لم يتم تقديم طلب CAPA بعد، يمكن تعديل جميع معلومات الإجراء التصحيحي أو الوقائي",
+      "submitted": "تم تقديم طلب CAPA للمراجعة من قبل المشرف المختص",
+      "approved": "تمت الموافقة على خطة CAPA وجاهزة لبدء التنفيذ",
+      "inProgress": "جاري تنفيذ إجراءات CAPA حسب الخطة المعتمدة",
+      "implemented": "تم تنفيذ جميع إجراءات CAPA وجارٍ تقييم الفعالية",
+      "underEffectiveness": "جاري تقييم مدى فعالية الإجراءات المنفذة في منع تكرار عدم المطابقة",
+      "effective": "الإجراءات فعالة وتحقق النتائج المرجوة في منع تكرار المشكلة",
+      "notEffective": "الإجراءات غير فعالة وتحتاج إلى إعادة تحليل وتخطيط إجراء جديد",
+      "closed": "تم إغلاق CAPA بعد التأكد من فعالية الإجراءات وإثبات التحسن"
+    },
+    "referenceData": {
+      "draft": { "action": "تعبئة بيانات الإجراء وتحديد النوع (تصحيحي/وقائي)", "responsible": "صاحب الإجراء" },
+      "submitted": { "action": "مراجعة طلب CAPA والموافقة عليه أو طلب تعديلات", "responsible": "مشرف الجودة" },
+      "approved": { "action": "بدء تنفيذ الإجراءات حسب الخطة", "responsible": "صاحب الإجراء وفريق العمل" },
+      "inProgress": { "action": "تنفيذ الإجراءات وتحديث التقدم بشكل دوري", "responsible": "صاحب الإجراء" },
+      "implemented": { "action": "تقييم فعالية الإجراءات المنفذة", "responsible": "فريق الجودة" },
+      "underEffectiveness": { "action": "تحليل نتائج تقييم الفعالية", "responsible": "فريق الجودة" },
+      "effective": { "action": "توثيق نتائج الفعالية وإغلاق CAPA", "responsible": "مدير الجودة" },
+      "notEffective": { "action": "إعادة تحليل السبب الجذري ووضع خطة جديدة", "responsible": "فريق الجودة" },
+      "closed": { "action": "أرشفة CAPA للرجوع إليها عند الحاجة", "responsible": "إدارة الجودة" }
+    },
     "effectiveness": {
       "highlyEffective": "فعال جداً",
       "effective": "فعال",
@@ -198,6 +332,9 @@
       "notAssessed": "لم يتم التقييم"
     },
     "title": "الإجراءات التصحيحية والوقائية",
+    "subtitle": "تتبع الإجراءات التصحيحية والوقائية حتى الإغلاق",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "capaDetails": "تفاصيل CAPA",
     "newCapa": "CAPA جديد",
     "editCapa": "تعديل CAPA",
     "capaReference": "مرجع CAPA",
@@ -253,6 +390,12 @@
     "errorOccurred": "حدث خطأ",
     "retry": "إعادة المحاولة",
     "noResults": "لا توجد نتائج",
+    "increasing": "متزايد",
+    "decreasing": "متناقص",
+    "stable": "مستقر",
+    "confidence": "الثقة",
+    "nextMonth": "الشهر القادم",
+    "nextQuarter": "الربع القادم",
     "selectAll": "تحديد الكل",
     "deselectAll": "إلغاء تحديد الكل",
     "actions": "إجراءات",
@@ -291,6 +434,7 @@
     "no": "لا",
     "all": "الكل",
     "none": "لا شيء",
+    "selectPlaceholder": "-- اختر --",
     "selectUser": "اختر المستخدم",
     "today": "اليوم",
     "thisWeek": "هذا الأسبوع",
@@ -336,25 +480,119 @@
     "inactive": "غير نشط",
     "custom": "مخصص",
     "remove": "إزالة",
-    "deleted": "تم الحذف"
+    "deleted": "تم الحذف",
+    "importHint": "رفع ملف CSV أو Excel لاستيراد بيانات {entity}",
+    "importDropHint": "انقر لاختيار ملف أو اسحبه هنا",
+    "importInvalidFormat": "صيغة غير صالحة. يرجى اختيار ملف CSV أو Excel (.xlsx)",
+    "downloadTemplate": "تنزيل نموذج",
+    "scan": "مسح",
+    "scanInput": "رمز المسح",
+    "scanPlaceholder": "أدخل أو امسح الباركود / رمز QR...",
+    "duplicate": "تكرار",
+    "selectedCount": "تم تحديد {{count}}",
+    "clearSelection": "إلغاء التحديد",
+    "confirmDuplicate": "سيتم إنشاء نسخة من هذا العنصر.",
+    "saving": "جار الحفظ...",
+    "unsavedChanges": "تغييرات غير محفوظة",
+    "savedAt": "تم الحفظ في",
+    "ready": "جاهز",
+    "customize": "تخصيص",
+    "done": "تم",
+    "hide": "إخفاء",
+    "show": "إظهار",
+    "unread": "غير مقروء",
+    "justNow": "الآن",
+    "minutesAgo": "منذ {{count}} د",
+    "hoursAgo": "منذ {{count}} س",
+    "daysAgo": "منذ {{count}} ي",
+    "dropHere": "أسقط الصورة هنا",
+    "noNotificationsDesc": "لا توجد إشعارات جديدة"
+  },
+  "profile": {
+    "quickStats": "إحصائيات سريعة",
+    "editProfile": "تعديل الملف الشخصي",
+    "accountInfo": "معلومات الحساب"
   },
   "site": {
     "title": "المواقع",
     "newSite": "موقع جديد",
     "editSite": "تعديل الموقع",
-    "subtitle": "إدارة المواقع والفروع"
+    "subtitle": "إدارة المواقع والفروع",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "statusDescription": {
+      "active": "الموقع نشط ومتوفر لتعيينات التدقيق والعمليات",
+      "inactive": "تم تعطيل الموقع واستبعاده من القوائم النشطة"
+    },
+    "referenceData": {
+      "active": { "action": "الحفاظ على معلومات الموقع وضمان الوصول إليه", "responsible": "مدير الموقع" },
+      "inactive": { "action": "مراجعة التعطيل وتحديث السجلات المرتبطة", "responsible": "مدير الموقع" }
+    }
+  },
+  "organization": {
+    "title": "الشركات / المؤسسات",
+    "newOrganization": "شركة جديدة",
+    "editOrganization": "تعديل الشركة",
+    "subtitle": "إدارة معلومات الشركة / المؤسسة",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "statusDescription": {
+      "active": "المنظمة نشطة وبياناتها متاحة في جميع أنحاء النظام",
+      "inactive": "تم تعطيل المنظمة وإخفاؤها من القوائم النشطة"
+    },
+    "referenceData": {
+      "active": { "action": "الحفاظ على بيانات المنظمة وضمان اكتمالها", "responsible": "مسؤول النظام" },
+      "inactive": { "action": "مراجعة التعطيل واستعادته إذا لزم الأمر", "responsible": "مسؤول النظام" }
+    }
   },
   "department": {
     "title": "الإدارات",
     "newDepartment": "إدارة جديدة",
     "editDepartment": "تعديل الإدارة",
-    "subtitle": "إدارة الإدارات التنظيمية والتسلسل الهرمي"
+    "subtitle": "إدارة الإدارات التنظيمية والتسلسل الهرمي",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "statusDescription": {
+      "active": "الإدارة نشطة ومدرجة في التقارير والتعيينات التنظيمية",
+      "inactive": "تم تعطيل الإدارة واستبعادها من سير العمل النشط"
+    },
+    "referenceData": {
+      "active": { "action": "الحفاظ على هيكل الإدارة وتعيين الموظفين", "responsible": "مدير الموارد البشرية" },
+      "inactive": { "action": "مراجعة التعطيل ونقل المسؤوليات", "responsible": "مدير الموارد البشرية" }
+    }
   },
   "project": {
     "title": "المشاريع",
     "newProject": "مشروع جديد",
     "editProject": "تعديل المشروع",
-    "subtitle": "إدارة المشاريع"
+    "subtitle": "إدارة المشاريع",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "onHold": "معلق",
+      "completed": "مكتمل",
+      "cancelled": "ملغي"
+    },
+    "statusDescription": {
+      "active": "المشروع نشط وجارٍ العمل عليه حالياً",
+      "inactive": "المشروع غير نشط حالياً",
+      "onHold": "تم تعليق المشروع مؤقتاً لحين حل المشكلات العالقة",
+      "completed": "تم إكمال المشروع بنجاح وإغلاقه",
+      "cancelled": "تم إلغاء المشروع ولن يتم استئنافه"
+    },
+    "referenceData": {
+      "active": { "action": "تتبع معالم المشروع و deliverables", "responsible": "مدير المشروع" },
+      "inactive": { "action": "مراجعة حالة المشروع والقرار بإعادة التنشيط أو الإغلاق", "responsible": "مدير المشروع" },
+      "onHold": { "action": "توثيق أسباب التعليق والتخطيط للاستئناف", "responsible": "مدير المشروع" },
+      "completed": { "action": "أرشفة توثيقات المشروع وإجراء دروس مستفادة", "responsible": "مدير المشروع" },
+      "cancelled": { "action": "توثيق أسباب الإلغاء وإبلاغ أصحاب المصلحة", "responsible": "مدير المشروع" }
+    }
   },
   "dashboard": {
     "title": "لوحة القيادة",
@@ -409,11 +647,56 @@
     "highRiskItems": "مخاطر عالية",
     "mediumRiskItems": "مخاطر متوسطة",
     "lowRiskItems": "مخاطر منخفضة",
-    "totalRisks": "إجمالي المخاطر"
+    "totalRisks": "إجمالي المخاطر",
+    "customizeTitle": "تخصيص لوحة القيادة",
+    "widgetHidden": "ودجة مخفية",
+    "widgetsHidden": "ودجات مخفية",
+    "basicWidgets": "الودجات الأساسية",
+    "aiWidgets": "مدعوم بالذكاء الاصطناعي",
+    "anomalyDetection": "كشف الحالات الشاذة",
+    "riskBasedSchedule": "جدولة التدقيق الذكية",
+    "noAnomalies": "لم يتم اكتشاف أي حالات شاذة",
+    "noSchedule": "لا توجد اقتراحات جدولة بعد",
+    "predictiveAnalytics": "ملخص التحليلات التنبؤية",
+    "forecastChart": "رسم بياني لتوقعات عدم المطابقة",
+    "changeVsHistorical": "تغير مقارنة بالمعدل التاريخي",
+    "anomaliesFound": "الحالات الشاذة المكتشفة",
+    "totalAnalyzed": "إجمالي المحلل",
+    "anomalyRate": "معدل الحالات الشاذة",
+    "recentAnomalies": "الحالات الشاذة الأخيرة"
+  },
+  "predictive": {
+    "title": "التحليلات التنبؤية",
+    "subtitle": "التنبؤ بالاتجاهات، كشف الحالات الشاذة، والتنبؤ بالمخاطر باستخدام الذكاء الاصطناعي",
+    "forecastTrend": "اتجاه التوقعات",
+    "predictedNcrs": "عدد حالات عدم المطابقة المتوقعة",
+    "anomaliesDetected": "الحالات الشاذة المكتشفة",
+    "highRiskDepts": "الإدارات عالية المخاطر",
+    "vsHistorical": "مقارنة بالسجل التاريخي",
+    "ncrForecast": "توقعات اتجاهات عدم المطابقة",
+    "recommendations": "توصيات الذكاء الاصطناعي",
+    "ncrsByRisk": "حالات عدم المطابقة حسب مستوى المخاطرة",
+    "totalNcrs": "إجمالي حالات عدم المطابقة",
+    "openNcrs": "حالات عدم المطابقة المفتوحة",
+    "avgClosureDays": "متوسط أيام الإغلاق",
+    "departmentRiskScores": "درجات مخاطر الإدارات",
+    "anomalyDetection": "كشف الحالات الشاذة",
+    "noAnomalies": "لم يتم اكتشاف أي حالات شاذة",
+    "anomalyRate": "معدل الحالات الشاذة",
+    "totalAnalyzed": "إجمالي المحلل",
+    "trendAnalysis": "تحليل الاتجاهات",
+    "byRiskLevel": "حسب مستوى المخاطرة",
+    "byDepartment": "حسب الإدارة",
+    "byRootCause": "حسب طريقة السبب الجذري",
+    "summary": "ملخص"
   },
   "auditProgram": {
     "title": "برامج التدقيق",
     "subtitle": "تحديد برامج التدقيق والجداول الزمنية وتعيينات الإدارات",
+    "scheduleSubtitle": "تتبع جداول التدقيق حسب الشهر والإدارة",
+    "matrixSubtitle": "عرض توزيع المدققين عبر جميع البرامج",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "programDetails": "تفاصيل البرنامج",
     "newProgram": "برنامج تدقيق جديد",
     "editProgram": "تعديل برنامج التدقيق",
     "programName": "اسم البرنامج",
@@ -427,6 +710,9 @@
     "sites": "المواقع",
     "auditCount": "عدد التدقيقات",
     "status": "حالة البرنامج",
+    "draft": "مسودة",
+    "active": "نشط",
+    "completed": "مكتمل",
     "scheduleView": "عرض الجدول",
     "matrixView": "عرض المصفوفة",
     "listView": "عرض القائمة",
@@ -435,12 +721,56 @@
     "semiAnnual": "نصف سنوي",
     "annual": "سنوي",
     "riskBased": "قائم على المخاطر",
+    "riskScore": "درجة المخاطرة",
+    "processImportance": "أهمية العملية",
+    "previousAuditResult": "نتيجة المراجعة السابقة",
+    "previousResult": "النتيجة السابقة",
+    "lastFindings": "الملاحظات السابقة",
+    "lastNCRs": "مراكز التكلفة السابقة",
+    "changesDescription": "وصف التغييرات",
+    "high": "عالية",
+    "medium": "متوسطة",
+    "low": "منخفضة",
+    "none": "لا توجد",
+    "conforming": "مطابق",
+    "minorNC": "عدم مطابقة بسيط",
+    "majorNC": "عدم مطابقة جسيم",
+    "riskAssessment": "تقييم المخاطر لكل إدارة",
+    "addCriteria": "إضافة معيار",
+    "criteriaName": "اسم المعيار أو المرجع",
+    "required": "إلزامي",
+    "isoStandard": "مواصفة ISO",
+    "procedure": "إجراء",
+    "instruction": "تعليمات",
+    "legal": "متطلب قانوني",
+    "document": "مستند",
+    "clause": "بند",
+    "reviewed": "تمت المراجعة",
+    "criteriaType": "المعيار",
+    "auditCriteria": "معايير التدقيق",
+    "criteriaSubtitle": "المستندات والمعايير المستخدمة كمعايير للتدقيق",
+    "lookupUuid": "البحث بالمعرف",
+    "programs": "البرامج",
+    "schedules": "الجداول",
     "addDepartment": "إضافة إدارة",
     "removeDepartment": "إزالة إدارة",
+    "standard": "المواصفة",
     "selectStandards": "اختيار المواصفات",
     "iso9001": "ISO 9001:2015",
     "iso14001": "ISO 14001:2015",
-    "iso45001": "ISO 45001:2018"
+    "iso45001": "ISO 45001:2018",
+    "statusDescription": {
+      "draft": "برنامج التدقيق قيد الإعداد؛ يمكن تعديل الإدارات والإعدادات",
+      "reviewed": "تمت مراجعة برنامج التدقيق وهو جاهز للموافقة",
+      "active": "برنامج التدقيق نشط؛ يتم جدولة وتنفيذ التدقيقات حسب الخطة",
+      "completed": "تم إكمال جميع التدقيقات في البرنامج وتم إغلاق البرنامج"
+    },
+    "referenceData": {
+      "draft": { "action": "تحديد نطاق البرنامج واختيار الإدارات وتحديد التكرار", "responsible": "مدير برنامج التدقيق" },
+      "reviewed": { "action": "مراجعة البرنامج وتقديم الملاحظات قبل الموافقة", "responsible": "مدير الجودة" },
+      "active": { "action": "تنفيذ التدقيقات حسب الجدول ومتابعة التقدم", "responsible": "رؤساء المدققين" },
+      "completed": { "action": "مراجعة مخرجات البرنامج وأرشفته", "responsible": "إدارة الجودة" }
+    }
   },
   "auditManagement": {
     "title": "إدارة التدقيق",
@@ -493,6 +823,7 @@
     "attachments": "المرفقات",
     "workflowActions": "إجراءات سير العمل",
     "statusFlow": "تدفق الحالات",
+    "referenceData": "البيانات المرجعية",
     "auditNumber": "رقم التدقيق",
     "auditProgramYear": "سنة برنامج التدقيق",
     "auditTitle": "عنوان التدقيق",
@@ -553,6 +884,7 @@
   },
   "checklist": {
     "title": "قوائم المراجعة",
+    "subtitle": "إنشاء وإدارة قوائم التدقيق",
     "newTemplate": "نموذج جديد",
     "editTemplate": "تعديل النموذج",
     "templateName": "اسم النموذج",
@@ -590,6 +922,10 @@
   },
   "findings": {
     "title": "نتائج التدقيق",
+    "subtitle": "تتبع وحل نتائج التدقيق",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "findingDetails": "تفاصيل النتيجة",
+    "evidenceDocs": "الأدلة والمستندات",
     "newFinding": "نتيجة جديدة",
     "editFinding": "تعديل النتيجة",
     "findingReference": "مرجع النتيجة",
@@ -616,6 +952,7 @@
 
   "auditor": {
     "title": "إدارة المدققين",
+    "subtitle": "إدارة مؤهلات المدققين وسجلات التدريب",
     "newAuditor": "مدقق جديد",
     "editAuditor": "تعديل المدقق",
     "fullName": "الاسم الكامل",
@@ -656,10 +993,89 @@
     "status": "الحالة",
     "active": "نشط",
     "inactive": "غير نشط",
-    "onLeave": "في إجازة"
+    "onLeave": "في إجازة",
+    "qualificationLevel": "مستوى التأهيل",
+    "yearsExperience": "سنوات الخبرة",
+    "isActive": "نشط",
+    "availableForAudits": "متاح لتعيينات التدقيق",
+    "certificateUrl": "رابط الشهادة",
+    "assessorId": "معرف المقيم",
+    "lastAssessedDate": "تاريخ آخر تقييم",
+    "issued": "صادر في",
+    "expires": "ينتهي في",
+    "editCertification": "تعديل الشهادة",
+    "editTraining": "تعديل سجل التدريب",
+    "editCompetence": "تعديل مجال الكفاءة",
+    "daysLeft": "أيام متبقية",
+    "daysOverdue": "أيام متأخرة",
+    "statusDescription": {
+      "active": "المدقق متاح لتعيينات التدقيق ويشارك بنشاط",
+      "inactive": "المدقق غير متاح حالياً لتعيينات التدقيق",
+      "onLeave": "المدقق في إجازة وغير متاح مؤقتاً للتعيينات"
+    },
+    "referenceData": {
+      "active": { "action": "تعيين المدقق لبرامج التدقيق ومتابعة الأداء", "responsible": "مدير التدقيق" },
+      "inactive": { "action": "مراجعة حالة المدقق ومؤهلاته لإعادة التنشيط", "responsible": "مدير التدقيق" },
+      "onLeave": { "action": "تسجيل فترة الإجازة وإعادة تعيين أي مهام تدقيق نشطة", "responsible": "مدير التدقيق" }
+    }
+  },
+  "certificate": {
+    "title": "الشهادات",
+    "subtitle": "إدارة سجلات شهادات المنظمة",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "certificateDetails": "تفاصيل الشهادة",
+    "newCertificate": "شهادة جديدة",
+    "editCertificate": "تعديل الشهادة",
+    "certificateNumber": "رقم الشهادة",
+    "issuingBody": "الجهة المانحة",
+    "issueDate": "تاريخ الإصدار",
+    "expiryDate": "تاريخ الانتهاء",
+    "scope": "النطاق",
+    "standard": "المواصفة",
+    "notes": "ملاحظات",
+    "status": {
+      "active": "نشط",
+      "expired": "منتهي",
+      "suspended": "معلق",
+      "withdrawn": "مسحوب"
+    },
+    "attachment": "المرفق",
+    "viewFile": "عرض الملف",
+    "remaining": "المتبقي",
+    "validity": "المدة",
+    "remainingDays": "{{days}} يوم",
+    "expiredAgo": "منتهي منذ {{days}} يوم",
+    "durationDays": "{{days}} يوم",
+    "stats": {
+      "total": "الإجمالي",
+      "active": "نشط",
+      "expired": "منتهي",
+      "expiringSoon": "ينتهي خلال {{days}} يوم",
+      "avgRemaining": "متوسط المتبقي",
+      "withoutExpiry": "بدون انتهاء"
+    },
+    "uploadFile": "رفع ملف الشهادة",
+    "changeStatus": "تغيير الحالة",
+    "bulkStatusTitle": "تغيير حالة الشهادات",
+    "bulkStatusMessage": "هل أنت متأكد من تغيير حالة {{count}} شهادة إلى {{status}}؟",
+    "statusDescription": {
+      "active": "الشهادة سارية والمنظمة معتمدة وفقاً للمواصفة المطبقة",
+      "expired": "انتهت صلاحية الشهادة ولم تعد سارية المفعول",
+      "suspended": "تم تعليق الشهادة مؤقتاً لحين حل حالات عدم المطابقة",
+      "withdrawn": "تم سحب الشهادة نهائياً من قبل الجهة المانحة"
+    },
+    "referenceData": {
+      "active": { "action": "الحفاظ على الشهادة من خلال تلبية متطلبات تدقيقات المراقبة", "responsible": "مدير الجودة" },
+      "expired": { "action": "بدء عملية إعادة الاعتماد أو توثيق قرار عدم التجديد", "responsible": "مدير الجودة" },
+      "suspended": { "action": "معالجة حالات عدم المطابقة وتقديم الأدلة للجهة المانحة", "responsible": "فريق الجودة" },
+      "withdrawn": { "action": "تقييم التأثير والتخطيط لإعادة الاعتماد إذا لزم الأمر", "responsible": "الإدارة العليا" }
+    }
   },
   "document": {
     "title": "التحكم في الوثائق",
+    "subtitle": "التحكم في المعلومات الموثقة وإدارة دورة حياة المستندات",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "documentDetails": "تفاصيل المستند",
     "newDocument": "مستند جديد",
     "submitForReview": "تقديم للمراجعة",
     "submittedForReview": "تم تقديم المستند للمراجعة بنجاح",
@@ -699,6 +1115,20 @@
     "approved": "معتمد",
     "published": "منشور",
     "obsolete": "ملغي",
+    "statusDescription": {
+      "draft": "المستند في مرحلة الإعداد الأولية ويجري العمل على محتواه",
+      "review": "المستند قيد المراجعة من قبل الجهات المختصة للتحقق من دقته واكتماله",
+      "approved": "تمت الموافقة على المستند وهو جاهز للنشر والتطبيق",
+      "published": "تم نشر المستند وأصبح ساري المفعول ويجب تطبيقه",
+      "obsolete": "تم إلغاء المستند ولم يعد ساري المفعول، يجب استخدام إصدار أحدث"
+    },
+    "referenceData": {
+      "draft": { "action": "إعداد محتوى المستند ومراجعته أولياً", "responsible": "مالك المستند" },
+      "review": { "action": "مراجعة المستند وإبداء الملاحظات", "responsible": "المراجعون المعينون" },
+      "approved": { "action": "اعتماد المستند للتطبيق", "responsible": "المدير المختص" },
+      "published": { "action": "توزيع المستند وتطبيقه", "responsible": "جميع الجهات المعنية" },
+      "obsolete": { "action": "سحب المستند من التداول وأرشفته", "responsible": "مسؤول التحكم بالوثائق" }
+    },
     "reviewDate": "تاريخ المراجعة",
     "approvedBy": "معتمد بواسطة",
     "effectiveDate": "تاريخ الفعالية",
@@ -714,7 +1144,7 @@
     "retentionPeriod": "مدة الاحتفاظ",
     "retentionPeriodPlaceholder": "مثلاً: 3 سنوات، دائم",
     "registers": "سجلات المستندات",
-    "registersDescription": "سجلات الرقابة على المعلومات الموثقة ISO 7.5.3",
+    "registersDescription": "سجلات التحكم في المعلومات الموثقة",
     "inventoryRegister": "قائمة حصر المعلومات الموثقة",
     "formsRegister": "قائمة حصر النماذج",
     "retentionRegister": "مدد حفظ المعلومات الموثقة",
@@ -731,12 +1161,19 @@
     "oldVersion": "الإصدار القديم",
     "newVersion": "الإصدار الجديد",
     "changes": "التغييرات",
+    "metadata": "البيانات الوصفية",
     "changeSummary": "ملخص التغييرات",
     "newVersionSummary": "ما الذي تغير في هذا الإصدار؟",
     "initialVersion": "الإصدار الأول"
   },
   "risk": {
     "title": "إدارة المخاطر",
+    "subtitle": "تحديد وتقييم وإدارة المخاطر التنظيمية",
+    "opportunitySubtitle": "التقاط وتتبع فرص التحسين",
+    "complianceSubtitle": "إدارة التزامات الامتثال والمتطلبات القانونية",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "riskDetails": "تفاصيل المخاطرة",
+    "riskAssessmentSection": "تقييم المخاطرة",
     "newRisk": "مخاطرة جديدة",
     "editRisk": "تعديل المخاطرة",
     "riskTitle": "عنوان المخاطرة",
@@ -800,10 +1237,25 @@
       "mitigated": "مخففة",
       "monitored": "مراقبة",
       "closed": "مغلقة"
+    },
+    "statusDescription": {
+      "identified": "تم تحديد المخاطرة وتسجيلها في سجل المخاطر مع المعلومات الأولية",
+      "assessed": "تم تقييم المخاطرة من حيث الاحتمالية والتأثير لحساب مستوى المخاطرة",
+      "mitigated": "تم تطبيق إجراءات التخفيف المناسبة للحد من تأثير المخاطرة",
+      "monitored": "المخاطرة تحت المراقبة المستمرة لمتابعة فعالية إجراءات التخفيف",
+      "closed": "تم إغلاق المخاطرة بعد زوالها أو انخفاض مستواها إلى الحد المقبول"
+    },
+    "referenceData": {
+      "identified": { "action": "تسجيل المخاطرة وتحديد التصنيف والمالك", "responsible": "مالك المخاطرة" },
+      "assessed": { "action": "تقييم الاحتمالية والتأثير وتحديد مستوى المخاطرة", "responsible": "فريق تقييم المخاطر" },
+      "mitigated": { "action": "تطبيق إجراءات التخفيف والتحكم", "responsible": "مالك المخاطرة" },
+      "monitored": { "action": "متابعة دورية لمؤشرات المخاطرة", "responsible": "مالك المخاطرة" },
+      "closed": { "action": "توثيق إغلاق المخاطرة والأسباب", "responsible": "إدارة المخاطر" }
     }
   },
   "riskMatrix": {
     "title": "مصفوفة المخاطر",
+    "subtitle": "تصور مستويات المخاطر عبر الفئات والشدة",
     "veryLikely": "محتمل جداً",
     "likely": "محتمل",
     "possible": "ممكن",
@@ -817,6 +1269,9 @@
   },
   "managementReview": {
     "title": "مراجعة الإدارة",
+    "subtitle": "تقييم أداء نظام الإدارة ودفع التحسين المستمر",
+    "formSubtitle": "إكمال جميع الأقسام المطلوبة قبل التقديم",
+    "reviewDetails": "تفاصيل المراجعة",
     "newReview": "مراجعة إدارة جديدة",
     "editReview": "تعديل مراجعة الإدارة",
     "reviewTitle": "عنوان المراجعة",
@@ -855,6 +1310,16 @@
     "draft": "مسودة",
     "inProgress": "قيد التنفيذ",
     "completed": "مكتمل",
+    "statusDescription": {
+      "draft": "لم يتم تقديم مراجعة الإدارة بعد، ويجري إعداد المدخلات",
+      "inProgress": "جاري تنفيذ مراجعة الإدارة ومناقشة المدخلات واتخاذ القرارات",
+      "completed": "تم الانتهاء من مراجعة الإدارة وإصدار مخرجات المراجعة"
+    },
+    "referenceData": {
+      "draft": { "action": "إعداد مدخلات المراجعة وجمع البيانات", "responsible": "مدير النظام" },
+      "inProgress": { "action": "عقد اجتماع المراجعة ومناقشة البنود", "responsible": "الإدارة العليا" },
+      "completed": { "action": "إصدار محضر المراجعة وتوزيع القرارات", "responsible": "الإدارة العليا" }
+    },
     "autoGenerate": "توليد تلقائي للمدخلات",
     "generateInputs": "توليد المدخلات من بيانات النظام",
     "minutes": "محضر الاجتماع",
@@ -863,6 +1328,8 @@
   },
   "reports": {
     "title": "التقارير والتحليلات",
+    "subtitle": "إنشاء وجدولة وتصدير التقارير",
+    "previewSubtitle": "مراجعة محتوى التقرير قبل التصدير",
     "generateReport": "توليد تقرير",
     "reportType": "نوع التقرير",
     "selectReportType": "اختيار نوع التقرير",
@@ -905,7 +1372,14 @@
     "filters": "عوامل تصفية",
     "sortBy": "ترتيب حسب",
     "sortOrder": "اتجاه الترتيب",
-    "chartConfig": "تكوين الرسم البياني"
+    "chartConfig": "تكوين الرسم البياني",
+    "csv": "CSV",
+    "dataExport": "تصدير البيانات",
+    "selectExportFormat": "اختيار صيغة التصدير",
+    "exportAsCsv": "تصدير كـ CSV",
+    "exportAsExcel": "تصدير كـ Excel",
+    "recipientsEmails": "المستلمون (بريد إلكتروني مفصول بفواصل)",
+    "recipientsPhones": "أرقام واتساب (مفصولة بفواصل مع رمز الدولة)"
   },
   "ai": {
     "title": "المساعد الذكي",
@@ -919,9 +1393,17 @@
     "predictRecurring": "التنبؤ بالتكرار",
     "generateReport": "توليد تقرير",
     "identifyHighRisk": "تحديد الإدارات عالية المخاطر",
+    "scheduleAudits": "جدولة التدقيق التلقائي",
+    "detectAnomalies": "كشف الحالات الشاذة",
+    "translateReport": "ترجمة التقرير",
+    "voiceAssistant": "مساعد صوتي",
     "send": "إرسال",
     "thinking": "المساعد الذكي يفكر...",
-    "error": "فشل في الحصول على رد من المساعد الذكي. حاول مرة أخرى."
+    "error": "فشل في الحصول على رد من المساعد الذكي. حاول مرة أخرى.",
+    "startListening": "بدء الاستماع",
+    "stopListening": "إيقاف الاستماع",
+    "speakResponse": "قراءة الرد",
+    "stopSpeaking": "إيقاف القراءة"
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -941,7 +1423,18 @@
     "welcome": "مرحباً بك في منصة IMS",
     "loginSuccess": "تم تسجيل الدخول بنجاح",
     "registerSuccess": "تم إنشاء الحساب بنجاح",
-    "logoutSuccess": "تم تسجيل الخروج بنجاح"
+    "logoutSuccess": "تم تسجيل الخروج بنجاح",
+    "forgotPasswordDesc": "أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور",
+    "sendResetLink": "إرسال رابط إعادة التعيين",
+    "backToLogin": "العودة إلى تسجيل الدخول",
+    "checkEmail": "تحقق من بريدك الإلكتروني",
+    "resetSent": "إذا كان البريد الإلكتروني موجوداً، تم إرسال رابط إعادة تعيين كلمة المرور",
+    "resetPassword": "إعادة تعيين كلمة المرور",
+    "enterNewPassword": "أدخل كلمة المرور الجديدة",
+    "newPassword": "كلمة المرور الجديدة",
+    "passwordReset": "تم إعادة تعيين كلمة المرور بنجاح",
+    "redirectToLogin": "جاري إعادة التوجيه إلى تسجيل الدخول...",
+    "invalidResetToken": "رمز إعادة التعيين غير صالح أو منتهي الصلاحية"
   },
   "validation": {
     "required": "{{field}} مطلوب",
@@ -951,6 +1444,7 @@
     "minValue": "{{field}} يجب أن يكون على الأقل {{min}}",
     "maxValue": "{{field}} يجب ألا يتجاوز {{max}}",
     "passwordMatch": "كلمات المرور غير متطابقة",
+    "passwordsDoNotMatch": "كلمات المرور غير متطابقة",
     "passwordMin": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
     "invalidUrl": "رابط غير صالح",
     "invalidPhone": "رقم هاتف غير صالح",
@@ -979,10 +1473,16 @@
     "saveFailed": "فشل الحفظ. حاول مرة أخرى.",
     "deleteFailed": "فشل الحذف. حاول مرة أخرى.",
     "loadFailed": "فشل تحميل البيانات. حاول مرة أخرى.",
-    "exportFailed": "فشل التصدير. حاول مرة أخرى."
+    "exportFailed": "فشل التصدير. حاول مرة أخرى.",
+    "duplicateFailed": "فشل التكرار. حاول مرة أخرى.",
+    "duplicateNotFound": "{{count}} شهادة (شهادات) لم تعد موجودة.",
+    "duplicateOther": "{{count}} شهادة (شهادات) فشلت بأخطاء.",
+    "updateFailed": "فشل التحديث. حاول مرة أخرى."
   },
   "settings": {
+    "subtitle": "تكوين تفضيلات النظام وإعدادات الأمان",
     "profile": "الملف الشخصي",
+    "profileSubtitle": "إدارة معلوماتك الشخصية وتفضيلاتك",
     "preferences": "التفضيلات",
     "security": "الأمان",
     "notifications": "الإشعارات",
@@ -1024,6 +1524,7 @@
   },
   "role": {
     "title": "الأدوار",
+    "subtitle": "تحديد الأدوار وتكوين صلاحيات النظام",
     "newRole": "دور جديد",
     "editRole": "تعديل الدور",
     "roleName": "اسم الدور",
@@ -1040,10 +1541,23 @@
       "delete": "حذف",
       "approve": "اعتماد",
       "verify": "تحقق"
-    }
-  },
+      },
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط"
+      },
+      "statusDescription": {
+        "active": "الدور نشط ومُعيّن للمستخدمين مع وصول كامل للصلاحيات",
+        "inactive": "تم تعطيل الدور وإزالته من تعيينات الصلاحيات النشطة"
+      },
+      "referenceData": {
+        "active": { "action": "مراجعة الصلاحيات وضمان مستويات الوصول المناسبة", "responsible": "مسؤول النظام" },
+        "inactive": { "action": "إعادة تعيين المستخدمين لأدوار بديلة قبل الإزالة", "responsible": "مسؤول النظام" }
+      }
+    },
   "user": {
     "title": "المستخدمون",
+    "subtitle": "إدارة مستخدمي النظام وأدوارهم",
     "firstName": "الاسم الأول",
     "lastName": "اسم العائلة",
     "email": "البريد الإلكتروني",
@@ -1057,7 +1571,19 @@
     "jobTitle": "المسمى الوظيفي",
     "phone": "الهاتف",
     "department": "القسم",
-    "site": "الموقع"
+    "site": "الموقع",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "statusDescription": {
+      "active": "حساب المستخدم نشط ويمكنه تسجيل الدخول وتنفيذ المهام المحددة",
+      "inactive": "تم تعطيل حساب المستخدم ولا يمكنه تسجيل الدخول"
+    },
+    "referenceData": {
+      "active": { "action": "مراقبة نشاط المستخدم وإدارة تعيينات الأدوار", "responsible": "مسؤول النظام" },
+      "inactive": { "action": "مراجعة سبب التعطيل وإلغاء الوصول إذا لزم الأمر", "responsible": "مسؤول النظام" }
+    }
   },
   "permission": {
     "title": "الصلاحيات",
@@ -1067,6 +1593,7 @@
   },
   "workflowDesigner": {
     "title": "مصمم سير العمل",
+    "subtitle": "تصميم وإدارة سير العمل",
     "newWorkflow": "سير عمل جديد",
     "entityType": "نوع الكيان",
     "version": "الإصدار",
@@ -1096,6 +1623,7 @@
   },
   "approvalMatrix": {
     "title": "مصفوفات الاعتماد",
+    "subtitle": "تكوين مستويات وقواعد الاعتماد",
     "newMatrix": "مصفوفة اعتماد جديدة",
     "entityType": "نوع الكيان",
     "publishSuccess": "تم نشر المصفوفة بنجاح",
@@ -1119,7 +1647,19 @@
     "value": "القيمة",
     "priority": "الأولوية",
     "roleHint": "أدخل معرف الدور (مثال: audit_manager, quality_manager)",
-    "userHint": "أدخل UUID المستخدم"
+    "userHint": "أدخل UUID المستخدم",
+    "status": {
+      "draft": "مسودة",
+      "active": "نشط"
+    },
+    "statusDescription": {
+      "draft": "المصفوفة قيد التكوين؛ يمكن تعديل المستويات والقواعد",
+      "active": "المصفوفة منشورة ونشطة؛ يتم استخدامها لتوجيه الموافقات"
+    },
+    "referenceData": {
+      "draft": { "action": "تكوين مستويات الموافقة وتعيين المعتمدين وتحديد القواعد", "responsible": "مسؤول النظام" },
+      "active": { "action": "مراقبة توجيه الموافقات وإجراء التعديلات حسب الحاجة", "responsible": "مسؤول النظام" }
+    }
   },
   "knowledge": {
     "title": "إدارة المعرفة",
@@ -1141,7 +1681,22 @@
     "standard": "المواصفة",
     "clause": "البند",
     "manual": "إدخال يدوي",
-    "metadata": "معلومات إضافية"
+    "metadata": "معلومات إضافية",
+    "status": {
+      "draft": "مسودة",
+      "published": "منشور",
+      "archived": "مؤرشف"
+    },
+    "statusDescription": {
+      "draft": "المقال قيد الكتابة وغير ظاهر للمستخدمين الآخرين بعد",
+      "published": "تم نشر المقال وهو متاح لجميع المستخدمين للقراءة",
+      "archived": "المقال لم يعد نشطاً ولكن تم الاحتفاظ به كمرجع تاريخي"
+    },
+    "referenceData": {
+      "draft": { "action": "كتابة ومراجعة محتوى المقال قبل النشر", "responsible": "كاتب المعرفة" },
+      "published": { "action": "مشاركة المقال مع الفرق المعنية وضمان الوصول إليه", "responsible": "مدير المعرفة" },
+      "archived": { "action": "إيقاف المحتوى القديم والاحتفاظ به كمرجع", "responsible": "مدير المعرفة" }
+    }
   },
   "search": {
     "title": "بحث",
@@ -1166,5 +1721,319 @@
       "compliance": "امتثال",
       "knowledge": "معرفة"
     }
+  },
+  "supplier": {
+    "title": "إدارة الموردين",
+    "subtitle": "إدارة تقييم الموردين واعتمادهم ومراقبة أدائهم",
+    "newSupplier": "مورد جديد",
+    "editSupplier": "تعديل المورد",
+    "supplierDetail": "تفاصيل المورد",
+    "number": "رقم المورد",
+    "name": "الاسم",
+    "nameAr": "الاسم (عربي)",
+    "contactPerson": "جهة الاتصال",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "category": "الفئة",
+    "lastScore": "آخر تقييم",
+    "lastEvaluationDate": "آخر تقييم",
+    "addEvaluation": "إضافة تقييم",
+    "evaluations": "التقييمات",
+    "status": {
+      "pending": "قيد الانتظار",
+      "approved": "معتمد",
+      "suspended": "معلق",
+      "blacklisted": "مدرج في القائمة السوداء"
+    }
+  },
+  "asset": {
+    "title": "إدارة الأصول والمعايرة",
+    "newAsset": "أصل جديد",
+    "editAsset": "تعديل الأصل",
+    "formSubtitle": "املأ تفاصيل الأصل أدناه",
+    "name": "اسم الأصل",
+    "nameAr": "الاسم (عربي)",
+    "model": "الطراز",
+    "serialNumber": "الرقم التسلسلي",
+    "category": "الفئة",
+    "location": "الموقع",
+    "department": "الإدارة",
+    "manufacturer": "الشركة المصنعة",
+    "purchaseDate": "تاريخ الشراء",
+    "warrantyExpiry": "انتهاء الضمان",
+    "calibrationFrequencyDays": "تكرار المعايرة (أيام)"
+  },
+  "customerSatisfaction": {
+    "title": "رضا العملاء",
+    "subtitle": "الاستبيانات وتتبع الردود وتحليل الفجوات",
+    "newSurvey": "استبيان جديد",
+    "editSurvey": "تعديل الاستبيان",
+    "surveyDetail": "تفاصيل الاستبيان",
+    "surveyNumber": "رقم الاستبيان",
+    "surveyType": "نوع الاستبيان",
+    "startDate": "تاريخ البداية",
+    "endDate": "تاريخ النهاية",
+    "responses": "الردود",
+    "gapAnalyses": "تحليل الفجوات",
+    "respondentName": "اسم المستجيب",
+    "respondentEmail": "البريد الإلكتروني للمستجيب",
+    "overallScore": "النتيجة الإجمالية",
+    "targetScore": "النتيجة المستهدفة",
+    "gap": "الفجوة",
+    "addResponse": "إضافة رد",
+    "addGapAnalysis": "إضافة تحليل فجوة",
+    "description": "الوصف",
+    "department": "الإدارة",
+    "currentScore": "النتيجة الحالية",
+    "gapAnalysis": "تحليل الفجوة",
+    "status": {
+      "draft": "مسودة",
+      "active": "نشط",
+      "closed": "مغلق",
+      "archived": "مؤرشف"
+    }
+  },
+  "assetManagement": {
+    "title": "إدارة الأصول والمعايرة",
+    "subtitle": "تتبع المعدات والأجهزة وجداول المعايرة",
+    "newAsset": "أصل جديد",
+    "editAsset": "تعديل الأصل",
+    "assetDetail": "تفاصيل الأصل",
+    "assetNumber": "رقم الأصل",
+    "name": "اسم الأصل",
+    "model": "الطراز",
+    "serialNumber": "الرقم التسلسلي",
+    "category": "الفئة",
+    "location": "الموقع",
+    "manufacturer": "الشركة المصنعة",
+    "purchaseDate": "تاريخ الشراء",
+    "warrantyExpiry": "انتهاء الضمان",
+    "calibrationFrequency": "تكرار المعايرة (أيام)",
+    "lastCalibrationDate": "آخر معايرة",
+    "nextCalibrationDue": "المعايرة التالية",
+    "calibrations": "سجلات المعايرة",
+    "addCalibration": "إضافة سجل معايرة",
+    "calibrationDate": "تاريخ المعايرة",
+    "nextCalibrationDate": "تاريخ المعايرة التالية",
+    "calibratedBy": "تمت المعايرة بواسطة",
+    "certificateNumber": "رقم الشهادة",
+    "result": "النتيجة",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "under_maintenance": "تحت الصيانة",
+      "retired": "متقاعد",
+      "lost": "مفقود"
+    }
+  },
+  "meeting": {
+    "title": "إدارة الاجتماعات",
+    "subtitle": "محاضر الاجتماعات ومتابعة بنود العمل",
+    "newMeeting": "اجتماع جديد",
+    "editMeeting": "تعديل الاجتماع",
+    "meetingDetail": "تفاصيل الاجتماع",
+    "meetingNumber": "رقم الاجتماع",
+    "meetingType": "نوع الاجتماع",
+    "calendarTitle": "تقويم الاجتماعات",
+    "calendarView": "عرض التقويم",
+    "calendarSubtitle": "عرض تقويمي مرئي للاجتماعات",
+    "date": "تاريخ الاجتماع",
+    "startTime": "وقت البداية",
+    "endTime": "وقت النهاية",
+    "location": "الموقع",
+    "agenda": "جدول الأعمال",
+    "attendees": "الحضور",
+    "minutes": "المحاضر",
+    "topic": "الموضوع",
+    "discussion": "المناقشة",
+    "time": "الوقت",
+    "responsiblePerson": "الشخص المسؤول",
+    "department": "الإدارة",
+    "addMinute": "إضافة محضر",
+    "status": {
+      "scheduled": "مجدول",
+      "in_progress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغي"
+    }
+  },
+  "suggestion": {
+    "title": "نظام المقترحات",
+    "subtitle": "مقترحات التحسين المستمر من الموظفين",
+    "newSuggestion": "اقتراح جديد",
+    "editSuggestion": "تعديل الاقتراح",
+    "suggestionDetail": "تفاصيل الاقتراح",
+    "suggestionNumber": "رقم الاقتراح",
+    "category": "الفئة",
+    "department": "الإدارة",
+    "description": "الوصف",
+    "impact": "الأثر",
+    "review": "المراجعة",
+    "reviewedBy": "تمت المراجعة بواسطة",
+    "reviewDate": "تاريخ المراجعة",
+    "reviewNotes": "ملاحظات المراجعة",
+    "implementedDate": "تاريخ التنفيذ",
+    "status": {
+      "submitted": "مقدم",
+      "under_review": "قيد المراجعة",
+      "approved": "معتمد",
+      "rejected": "مرفوض",
+      "implemented": "منفذ"
+    }
+  },
+  "training": {
+    "title": "إدارة التدريب",
+    "subtitle": "خطط التدريب والدورات والتسجيل وتقييم الفعالية",
+    "description": "الوصف",
+    "department": "الإدارة",
+    "newPlan": "خطة تدريب جديدة",
+    "editPlan": "تعديل الخطة",
+    "planDetail": "تفاصيل خطة التدريب",
+    "planNumber": "رقم الخطة",
+    "year": "السنة",
+    "courses": "الدورات",
+    "newCourse": "دورة جديدة",
+    "editCourse": "تعديل الدورة",
+    "courseNumber": "رقم الدورة",
+    "provider": "المزود",
+    "duration": "المدة",
+    "durationUnit": "وحدة المدة",
+    "cost": "التكلفة",
+    "enrollments": "المسجلون",
+    "enrollmentDate": "تاريخ التسجيل",
+    "completionDate": "تاريخ الإكمال",
+    "score": "الدرجة",
+    "certificateUrl": "رابط الشهادة",
+    "hours": "ساعات التدريب",
+    "addEvaluation": "إضافة تقييم",
+    "evaluationDate": "تاريخ التقييم",
+    "effectivenessLevel": "مستوى الفعالية",
+    "feedback": "ملاحظات",
+    "status": {
+      "draft": "مسودة",
+      "active": "نشط",
+      "completed": "مكتمل",
+      "cancelled": "ملغي",
+      "planned": "مخطط",
+      "in_progress": "قيد التنفيذ",
+      "enrolled": "مسجل",
+      "dropped": "منسحب"
+    }
+  },
+  "ohs": {
+    "title": "السلامة والصحة المهنية",
+    "subtitle": "تحديد المخاطر والإبلاغ عن الحوادث وتحقيقات السلامة",
+    "description": "الوصف",
+    "department": "الإدارة",
+    "date": "التاريخ",
+    "reportedBy": "مبلغ عنه بواسطة",
+    "investigator": "المحقق",
+    "hazards": "المخاطر",
+    "incidents": "الحوادث",
+    "newHazard": "خطر جديد",
+    "newIncident": "حادث جديد",
+    "editHazard": "تعديل الخطر",
+    "editIncident": "تعديل الحادث",
+    "hazardDetail": "تفاصيل الخطر",
+    "incidentDetail": "تفاصيل الحادث",
+    "hazardNumber": "رقم الخطر",
+    "incidentNumber": "رقم الحادث",
+    "riskLevel": "مستوى المخاطرة",
+    "location": "الموقع",
+    "identificationDate": "تاريخ التحديد",
+    "controlMeasures": "إجراءات التحكم",
+    "incidentDate": "تاريخ الحادث",
+    "incidentType": "نوع الحادث",
+    "severity": "الخطورة",
+    "immediateActions": "الإجراءات الفورية المتخذة",
+    "investigations": "التحقيقات",
+    "investigationDate": "تاريخ التحقيق",
+    "rootCause": "السبب الجذري",
+    "findings": "النتائج",
+    "recommendations": "التوصيات",
+    "addInvestigation": "إضافة تحقيق",
+    "low": "منخفض",
+    "medium": "متوسط",
+    "high": "مرتفع",
+    "critical": "حرج",
+    "near_miss": "حادث وشيك",
+    "accident": "حادث",
+    "illness": "مرض مهني",
+    "minor": "طفيف",
+    "moderate": "متوسط",
+    "major": "كبير",
+    "fatal": "مميت",
+    "status": {
+      "identified": "محدد",
+      "assessed": "مقيم",
+      "controlled": "مسيطر عليه",
+      "monitoring": "مراقبة",
+      "closed": "مغلق",
+      "reported": "مبلغ عنه",
+      "investigating": "قيد التحقيق",
+      "action_taken": "تم اتخاذ إجراء",
+      "open": "مفتوح"
+    }
+  },
+  "adminBackup": {
+    "subtitle": "إدارة النسخ الاحتياطي لقاعدة البيانات واستعادتها",
+    "create": "إنشاء نسخة احتياطية",
+    "refresh": "تحديث",
+    "noBackups": "لا توجد نسخ احتياطية بعد",
+    "filename": "اسم الملف",
+    "size": "الحجم",
+    "type": "النوع",
+    "status": "الحالة",
+    "createdBy": "بواسطة",
+    "date": "التاريخ",
+    "actions": "الإجراءات",
+    "download": "تنزيل",
+    "delete": "حذف",
+    "restore": "استعادة",
+    "deleteConfirm": "هل أنت متأكد من حذف هذه النسخة الاحتياطية؟",
+    "restoreConfirm": "سيتم استبدال قاعدة البيانات الحالية بالنسخة الاحتياطية. هذا الإجراء لا يمكن التراجع عنه.",
+    "restoreConfirmTitle": "استعادة قاعدة البيانات",
+    "schedule": "الجدولة",
+    "autoBackup": "النسخ الاحتياطي التلقائي",
+    "autoBackupDesc": "إنشاء نسخ احتياطية لقاعدة البيانات بشكل دوري",
+    "cronExpression": "تعبير Cron",
+    "cronHint": "الافتراضي: 0 2 * * * (يومياً الساعة 2 صباحاً)",
+    "retention": "الاحتفاظ (عدد النسخ)",
+    "saveSchedule": "حفظ الجدولة",
+    "currentSchedule": "الجدول الحالي",
+    "currentScheduleDesc": "الحالة: {status} — التشغيل عند {cron}",
+    "retainsUpTo": "يحتفظ بآخر {count} نسخة احتياطية",
+    "backupStarted": "تم بدء النسخ الاحتياطي",
+    "backupDeleted": "تم حذف النسخة الاحتياطية",
+    "scheduleUpdated": "تم تحديث الجدولة",
+    "restoreSuccess": "تم استعادة قاعدة البيانات بنجاح",
+    "all": "الكل",
+    "running": "قيد التشغيل",
+    "completed": "مكتمل",
+    "failed": "فشل",
+    "manual": "يدوي",
+    "scheduled": "مجدول"
+  },
+  "offline": {
+    "online": "تم العودة للاتصال",
+    "offline": "وضع عدم الاتصال",
+    "pending": "قيد الانتظار",
+    "syncing": "جاري المزامنة...",
+    "sync": "مزامنة الآن",
+    "lastSync": "آخر مزامنة",
+    "queueSaved": "تم حفظ الطلب للمزامنة لاحقاً",
+    "syncComplete": "تمت مزامنة جميع التغييرات",
+    "syncFailed": "فشلت المزامنة، سيتم إعادة المحاولة",
+    "noConnection": "لا يوجد اتصال بالإنترنت. العمل بدون اتصال."
+  },
+  "errors": {
+    "somethingWentWrong": "حدث خطأ ما",
+    "unexpectedError": "حدث خطأ غير متوقع",
+    "reloadPage": "إعادة تحميل الصفحة",
+    "notFound": "الصفحة غير موجودة",
+    "forbidden": "ليس لديك صلاحية للوصول إلى هذا المورد",
+    "validationError": "خطأ في التحقق. يرجى مراجعة المدخلات.",
+    "networkError": "خطأ في الشبكة. يرجى التحقق من الاتصال.",
+    "sessionExpired": "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى."
   }
 }

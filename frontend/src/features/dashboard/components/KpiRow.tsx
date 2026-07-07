@@ -35,14 +35,40 @@ interface KpiItem {
 }
 
 const colorConfig = {
-  blue:    { bg: 'bg-blue-50 dark:bg-blue-900/20',    text: 'text-blue-600 dark:text-blue-400',    border: 'border-blue-100 dark:border-blue-800' },
-  green:   { bg: 'bg-ok-50 dark:bg-ok-900/20',       text: 'text-ok-600 dark:text-ok-400',        border: 'border-ok-100 dark:border-ok-800' },
-  amber:   { bg: 'bg-warning-50 dark:bg-warning-900/20', text: 'text-warning-600 dark:text-warning-400', border: 'border-warning-100 dark:border-warning-800' },
-  red:     { bg: 'bg-critical-50 dark:bg-critical-900/20', text: 'text-critical-600 dark:text-critical-400', border: 'border-critical-100 dark:border-critical-800' },
-  purple:  { bg: 'bg-purple-50 dark:bg-purple-900/20',  text: 'text-purple-600 dark:text-purple-400', border: 'border-purple-100 dark:border-purple-800' },
-  teal:    { bg: 'bg-teal-50 dark:bg-teal-900/20',     text: 'text-teal-600 dark:text-teal-400',    border: 'border-teal-100 dark:border-teal-800' },
-  indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-900/20', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-100 dark:border-indigo-800' },
+  blue:    { bg: 'bg-blue-50 dark:bg-blue-900/20',    text: 'text-blue-600 dark:text-blue-400' },
+  green:   { bg: 'bg-ok-50 dark:bg-ok-900/20',       text: 'text-ok-600 dark:text-ok-400' },
+  amber:   { bg: 'bg-warning-50 dark:bg-warning-900/20', text: 'text-warning-600 dark:text-warning-400' },
+  red:     { bg: 'bg-critical-50 dark:bg-critical-900/20', text: 'text-critical-600 dark:text-critical-400' },
+  purple:  { bg: 'bg-purple-50 dark:bg-purple-900/20',  text: 'text-purple-600 dark:text-purple-400' },
+  teal:    { bg: 'bg-teal-50 dark:bg-teal-900/20',     text: 'text-teal-600 dark:text-teal-400' },
+  indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-900/20', text: 'text-indigo-600 dark:text-indigo-400' },
 };
+
+const statusBorder = {
+  green: 'border-ok-300 dark:border-ok-600',
+  amber: 'border-warning-300 dark:border-warning-600',
+  red: 'border-critical-300 dark:border-critical-600',
+};
+
+function getKpiStatus(kpi: KpiItem): 'green' | 'amber' | 'red' {
+  const { value, suffix, invertTrend } = kpi;
+
+  if (suffix === '%') {
+    if (value >= 80) return 'green';
+    if (value >= 60) return 'amber';
+    return 'red';
+  }
+
+  if (invertTrend) {
+    if (value <= 5) return 'green';
+    if (value <= 20) return 'amber';
+    return 'red';
+  }
+
+  if (value >= 10) return 'green';
+  if (value >= 5) return 'amber';
+  return 'red';
+}
 
 function KpiSkeleton() {
   return (
@@ -155,7 +181,7 @@ export function KpiRow({ data, loading, error, onRetry }: KpiRowProps) {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
         {Array.from({ length: 10 }).map((_, i) => (
           <KpiSkeleton key={i} />
         ))}
@@ -178,7 +204,7 @@ export function KpiRow({ data, loading, error, onRetry }: KpiRowProps) {
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
       {kpis.map((kpi) => {
         const c = colorConfig[kpi.color];
         const trend = kpi.trend;
@@ -193,7 +219,7 @@ export function KpiRow({ data, loading, error, onRetry }: KpiRowProps) {
             key={kpi.key}
             className={clsx(
               'rounded-xl border bg-white p-5 transition-all hover:shadow-md dark:bg-gray-900',
-              c.border
+              statusBorder[getKpiStatus(kpi)]
             )}
           >
             <div className="flex items-center justify-between mb-3">

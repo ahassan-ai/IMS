@@ -7,7 +7,7 @@ vi.mock('react-i18next', () => ({
     t: (key: string, params?: Record<string, unknown>) => {
       const dict: Record<string, string> = {
         'common.upload': 'Upload files',
-        'validation.fileSize': `Max ${(params as any)?.max || 10}MB`,
+        'validation.fileSize': `Max ${(params as Record<string, unknown>)?.max as number || 10}MB`,
       };
       return dict[key] || key;
     },

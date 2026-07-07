@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import toast from 'react-hot-toast';
 import { clsx } from 'clsx';
 import { auditService } from '@/services/audit.service';
+import type { Audit, AuditAgendaItem } from '@/types';
 
 interface AgendaItem {
   id: string;
@@ -30,10 +31,10 @@ export default function AuditAgendaBuilder() {
     setLoading(true);
     auditService.getById(id)
       .then((audit) => {
-        const agendas = (audit as any).agendas || [];
+        const agendas = (audit as Audit).agendas || [];
         if (agendas.length > 0) {
-          const sorted = [...agendas].sort((a: any, b: any) => (a.sortOrder || 0) - (b.sortOrder || 0));
-          setItems(sorted.map((a: any) => ({
+          const sorted = [...agendas].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+          setItems(sorted.map((a) => ({
             id: a.id,
             time: a.title || '',
             activity: a.description || '',
@@ -85,8 +86,8 @@ export default function AuditAgendaBuilder() {
     setSaving(true);
     try {
       const audit = await auditService.getById(id);
-      const existingAgendas: any[] = (audit as any).agendas || [];
-      const existingMap = new Map(existingAgendas.map((a: any) => [a.id, a]));
+      const existingAgendas: AuditAgendaItem[] = (audit as Audit).agendas || [];
+      const existingMap = new Map(existingAgendas.map((a) => [a.id, a]));
       const newIds = new Set(items.map((i) => i.id));
 
       for (const item of items) {

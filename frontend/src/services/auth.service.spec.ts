@@ -29,7 +29,7 @@ describe('authService', () => {
   });
 
   it('should login and return tokens', async () => {
-    (api.post as any).mockResolvedValue({ data: mockTokens });
+    vi.mocked(api.post).mockResolvedValue({ data: mockTokens });
 
     const result = await authService.login('admin@ims-system.com', 'Password@123');
 
@@ -47,7 +47,7 @@ describe('authService', () => {
       firstName: 'New',
       lastName: 'User',
     };
-    (api.post as any).mockResolvedValue({ data: mockTokens });
+    vi.mocked(api.post).mockResolvedValue({ data: mockTokens });
 
     const result = await authService.register(registerData);
 
@@ -56,7 +56,7 @@ describe('authService', () => {
   });
 
   it('should refresh tokens', async () => {
-    (api.post as any).mockResolvedValue({ data: mockTokens });
+    vi.mocked(api.post).mockResolvedValue({ data: mockTokens });
 
     const result = await authService.refresh();
 
@@ -65,7 +65,7 @@ describe('authService', () => {
   });
 
   it('should get user profile', async () => {
-    (api.get as any).mockResolvedValue({ data: mockUser });
+    vi.mocked(api.get).mockResolvedValue({ data: mockUser });
 
     const result = await authService.getProfile();
 
@@ -74,7 +74,7 @@ describe('authService', () => {
   });
 
   it('should logout', async () => {
-    (api.post as any).mockResolvedValue({ data: {} });
+    vi.mocked(api.post).mockResolvedValue({ data: {} });
 
     await authService.logout();
 
@@ -83,7 +83,7 @@ describe('authService', () => {
 
   it('should update profile', async () => {
     const updateData = { firstName: 'Updated' };
-    (api.patch as any).mockResolvedValue({ data: { ...mockUser, ...updateData } });
+    vi.mocked(api.patch).mockResolvedValue({ data: { ...mockUser, ...updateData } });
 
     const result = await authService.updateProfile(updateData);
 

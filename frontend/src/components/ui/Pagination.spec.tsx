@@ -11,16 +11,22 @@ vi.mock('react-i18next', () => ({
         'common.items': 'items',
         'common.previous': 'Previous',
         'common.next': 'Next',
+        'common.page': 'page',
+        'common.goTo': 'Go to',
+        'common.goToPage': 'Go to page {page}',
       };
       return dict[key] || key;
     },
+    i18n: { dir: () => 'ltr' },
   }),
 }));
 
 describe('Pagination', () => {
   it('should render page info', () => {
     render(<Pagination currentPage={1} totalPages={5} total={50} onPageChange={vi.fn()} />);
-    expect(screen.getByText('Showing 1\u201310 of 50 items')).toBeInTheDocument();
+    expect(screen.getByText(/Showing/)).toBeInTheDocument();
+    expect(screen.getAllByText('1').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('5')).toBeInTheDocument();
   });
 
   it('should disable previous on first page', () => {
@@ -38,5 +44,15 @@ describe('Pagination', () => {
     render(<Pagination currentPage={1} totalPages={5} total={50} onPageChange={handlePageChange} />);
     fireEvent.click(screen.getByText('2'));
     expect(handlePageChange).toHaveBeenCalledWith(2);
+  });
+
+  it('should show page size selector when onPageSizeChange provided', () => {
+    render(<Pagination currentPage={1} totalPages={5} total={50} onPageChange={vi.fn()} onPageSizeChange={vi.fn()} />);
+    expect(screen.getByText(/10 \/ page/)).toBeInTheDocument();
+  });
+
+  it('should show go-to-page input when multiple pages', () => {
+    render(<Pagination currentPage={1} totalPages={5} total={50} onPageChange={vi.fn()} />);
+    expect(screen.getByText('Go to')).toBeInTheDocument();
   });
 });

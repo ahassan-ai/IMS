@@ -3,8 +3,8 @@ import type { ApprovalMatrix, PaginatedResponse } from '@/types';
 
 export const approvalMatrixService = {
   getAll: async (params?: Record<string, string>) => {
-    const response = await api.get<ApprovalMatrix[]>('/approval-matrices', { params });
-    return response.data;
+    const response = await api.get<PaginatedResponse<ApprovalMatrix>>('/approval-matrices', { params });
+    return response as unknown as PaginatedResponse<ApprovalMatrix>;
   },
 
   getById: async (id: string) => {
@@ -31,17 +31,17 @@ export const approvalMatrixService = {
     await api.delete(`/approval-matrices/${id}`);
   },
 
-  resolve: async (data: { entityType: string; context: Record<string, any> }) => {
+  resolve: async (data: { entityType: string; context: Record<string, unknown> }) => {
     const response = await api.post<ApprovalMatrix | null>('/approval-matrices/resolve', data);
     return response.data;
   },
 
-  createLevel: async (data: any) => {
+  createLevel: async (data: Record<string, unknown>) => {
     const response = await api.post('/approval-matrices/levels', data);
     return response.data;
   },
 
-  updateLevel: async (id: string, data: any) => {
+  updateLevel: async (id: string, data: Record<string, unknown>) => {
     const response = await api.patch(`/approval-matrices/levels/${id}`, data);
     return response.data;
   },
@@ -59,17 +59,25 @@ export const approvalMatrixService = {
     await api.delete(`/approval-matrices/approvers/${id}`);
   },
 
-  createRule: async (data: any) => {
+  createRule: async (data: Record<string, unknown>) => {
     const response = await api.post('/approval-matrices/rules', data);
     return response.data;
   },
 
-  updateRule: async (id: string, data: any) => {
+  updateRule: async (id: string, data: Record<string, unknown>) => {
     const response = await api.patch(`/approval-matrices/rules/${id}`, data);
     return response.data;
   },
 
   deleteRule: async (id: string) => {
     await api.delete(`/approval-matrices/rules/${id}`);
+  },
+  duplicate: async (id: string, name?: string) => {
+    const response = await api.post(`/approval-matrices/${id}/duplicate`, { name });
+    return response.data;
+  },
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/approval-matrices/${id}/status`, { status });
+    return response.data;
   },
 };

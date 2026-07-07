@@ -56,7 +56,7 @@ const components = {
 
 export function AuditCalendar({ events, onEventClick }: AuditCalendarProps) {
   const { i18n } = useTranslation();
-  const dir = i18n.dir();
+  const dir = typeof i18n.dir === 'function' ? i18n.dir() : 'ltr';
 
   return (
     <div className="h-[500px]" dir={dir}>

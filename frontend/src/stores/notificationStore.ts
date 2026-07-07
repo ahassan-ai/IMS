@@ -5,34 +5,57 @@ interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
   loading: boolean;
+  polling: boolean;
   setNotifications: (notifications: Notification[]) => void;
   addNotification: (notification: Notification) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   setLoading: (loading: boolean) => void;
   setUnreadCount: (count: number) => void;
+  setPolling: (polling: boolean) => void;
 }
 
 export const useNotificationStore = create<NotificationState>((set) => ({
   notifications: [],
   unreadCount: 0,
   loading: false,
+  polling: false,
   setNotifications: (notifications) =>
-    set({
-      notifications,
-      unreadCount: notifications.filter((n) => !n.isRead).length,
+    set((s) => {
+      const newUnread = notifications.filter((n) => !n.isRead).length;
+      if (newUnread > s.unreadCount && s.unreadCount > 0) {
+        try {
+          const audio = new Audio('/notification.mp3');
+          audio.volume = 0.3;
+          audio.play().catch(() => {});
+        } catch {}
+      }
+      return {
+        notifications,
+        unreadCount: newUnread,
+      };
     }),
   addNotification: (notification) =>
-    set((s) => ({
-      notifications: [notification, ...s.notifications],
-      unreadCount: s.unreadCount + (notification.isRead ? 0 : 1),
-    })),
+    set((s) => {
+      const isNew = !notification.isRead;
+      if (isNew) {
+        try {
+          const audio = new Audio('/notification.mp3');
+          audio.volume = 0.3;
+          audio.play().catch(() => {});
+        } catch {}
+      }
+      return {
+        notifications: [notification, ...s.notifications],
+        unreadCount: s.unreadCount + (isNew ? 1 : 0),
+      };
+    }),
   markAsRead: (id) =>
     set((s) => ({
       notifications: s.notifications.map((n) =>
         n.id === id ? { ...n, isRead: true } : n
       ),
-      unreadCount: s.notifications.filter((n) => !n.isRead && n.id !== id).length,
+      unreadCount: Math.max(0, s.unreadCount - (s.notifications.find((n) => n.id === id && !n.isRead) ? 1 : 0)),
     })),
   markAllAsRead: () =>
     set((s) => ({
@@ -41,4 +64,5 @@ export const useNotificationStore = create<NotificationState>((set) => ({
     })),
   setLoading: (loading) => set({ loading }),
   setUnreadCount: (count) => set({ unreadCount: count }),
+  setPolling: (polling) => set({ polling }),
 }));

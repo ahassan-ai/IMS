@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { User, Palette, Shield, Bell, Settings as SettingsIcon, Mail, ArrowLeft, Camera, Loader2 } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
@@ -38,7 +39,9 @@ function loadSettings(): UserSettings {
   try {
     const stored = localStorage.getItem(SETTINGS_KEY);
     if (stored) return { ...defaultSettings, ...JSON.parse(stored) };
-  } catch {}
+  } catch (err) {
+    console.warn('Failed to load settings from localStorage:', err);
+  }
   return defaultSettings;
 }
 
@@ -132,13 +135,13 @@ export default function SettingsPage() {
         phone: user.phone || '',
       });
       setNotifForm({
-        emailNotifications: (user as any).emailNotifications ?? true,
-        smsNotifications: (user as any).smsNotifications ?? true,
-        whatsappNotifications: (user as any).whatsappNotifications ?? true,
-        auditReminders: (user as any).auditReminders ?? true,
-        ncrAlerts: (user as any).ncrAlerts ?? true,
-        capaUpdates: (user as any).capaUpdates ?? true,
-        documentApprovals: (user as any).documentApprovals ?? true,
+        emailNotifications: user.emailNotifications ?? true,
+        smsNotifications: user.smsNotifications ?? true,
+        whatsappNotifications: user.whatsappNotifications ?? true,
+        auditReminders: user.auditReminders ?? true,
+        ncrAlerts: user.ncrAlerts ?? true,
+        capaUpdates: user.capaUpdates ?? true,
+        documentApprovals: user.documentApprovals ?? true,
       });
     }
   }, [user]);
@@ -166,8 +169,8 @@ export default function SettingsPage() {
       await systemSettingsService.update(systemForm);
       queryClient.invalidateQueries({ queryKey: ['system-settings'] });
       toast.success(t('settings.settingsSaved'));
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || t('error.saveFailed'));
+    } catch {
+      toast.error(t('error.saveFailed'));
     } finally {
       setSavingSystem(false);
     }
@@ -185,8 +188,8 @@ export default function SettingsPage() {
       });
       queryClient.invalidateQueries({ queryKey: ['smtp-settings'] });
       toast.success(t('settings.settingsSaved'));
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || t('error.saveFailed'));
+    } catch {
+      toast.error(t('error.saveFailed'));
     } finally {
       setSavingSmtp(false);
     }
@@ -195,11 +198,11 @@ export default function SettingsPage() {
   const handleSaveNotifications = async () => {
     setSavingNotifs(true);
     try {
-      const updated = await authService.updateProfile(notifForm as any);
-      setUser({ ...user, ...updated } as any);
+      const updated = await authService.updateProfile(notifForm as unknown as Partial<{ id?: string; firstName?: string; lastName?: string; email?: string; avatarUrl?: string }>);
+      if (updated) setUser({ ...user, ...updated } as import('@/types').User);
       toast.success(t('settings.settingsSaved'));
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || t('error.saveFailed'));
+    } catch {
+      toast.error(t('error.saveFailed'));
     } finally {
       setSavingNotifs(false);
     }
@@ -212,8 +215,8 @@ export default function SettingsPage() {
       const profile = await authService.getProfile();
       setUser(profile);
       toast.success(t('settings.profileUpdated'));
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || t('error.saveFailed'));
+    } catch {
+      toast.error(t('error.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -236,8 +239,8 @@ export default function SettingsPage() {
       await authService.updateProfile({ password: passwordForm.newPass });
       toast.success(t('settings.passwordChanged'));
       setPasswordForm({ current: '', newPass: '', confirm: '' });
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || t('error.saveFailed'));
+    } catch {
+      toast.error(t('error.saveFailed'));
     }
   };
 
@@ -256,9 +259,7 @@ export default function SettingsPage() {
       formData.append('sourceId', user?.id || '');
       formData.append('uploadedById', user?.id || '');
 
-      const res = await api.post('/attachments/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post<{ id: string }>('/attachments/upload', formData);
 
       const avatarUrl = res.data?.id ? `/api/v1/attachments/${res.data.id}/download` : '';
       if (avatarUrl) {
@@ -267,8 +268,8 @@ export default function SettingsPage() {
         setUser(profile);
         toast.success(t('common.success'));
       }
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || t('error.uploadFailed'));
+    } catch {
+      toast.error(t('error.uploadFailed'));
     } finally {
       setUploading(false);
     }
@@ -303,7 +304,7 @@ export default function SettingsPage() {
                 >
                   {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Camera className="h-3 w-3" />}
                 </button>
-                <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                <input ref={fileInputRef} id="avatarUpload" name="avatarUpload" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
               </div>
               <div>
                 <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -314,25 +315,25 @@ export default function SettingsPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('user.firstName')}</label>
-                <input className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.firstName} onChange={(e) => setProfileForm((p) => ({ ...p, firstName: e.target.value }))} />
+                <label htmlFor="firstName" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('user.firstName')}</label>
+                <input id="firstName" name="firstName" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.firstName} onChange={(e) => setProfileForm((p) => ({ ...p, firstName: e.target.value }))} />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('user.lastName')}</label>
-                <input className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.lastName} onChange={(e) => setProfileForm((p) => ({ ...p, lastName: e.target.value }))} />
+                <label htmlFor="lastName" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('user.lastName')}</label>
+                <input id="lastName" name="lastName" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.lastName} onChange={(e) => setProfileForm((p) => ({ ...p, lastName: e.target.value }))} />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('user.jobTitle')}</label>
-              <input className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.jobTitle} onChange={(e) => setProfileForm((p) => ({ ...p, jobTitle: e.target.value }))} />
+              <label htmlFor="jobTitle" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('user.jobTitle')}</label>
+              <input id="jobTitle" name="jobTitle" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.jobTitle} onChange={(e) => setProfileForm((p) => ({ ...p, jobTitle: e.target.value }))} />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.phone')}</label>
-              <input className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.phone} onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))} />
+              <label htmlFor="phone" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.phone')}</label>
+              <input id="phone" name="phone" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={profileForm.phone} onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))} />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('common.email')}</label>
-              <input className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" defaultValue={user?.email || ''} readOnly />
+              <label htmlFor="email" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('common.email')}</label>
+              <input id="email" name="email" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" defaultValue={user?.email || ''} readOnly />
             </div>
             <Button variant="primary" onClick={handleSaveProfile} loading={saving}>{t('settings.saveSettings')}</Button>
           </div>
@@ -347,16 +348,16 @@ export default function SettingsPage() {
         <Card>
           <div className="space-y-4 max-w-lg">
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.currentPassword')}</label>
-              <input type="password" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={passwordForm.current} onChange={(e) => setPasswordForm((p) => ({ ...p, current: e.target.value }))} />
+              <label htmlFor="currentPassword" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.currentPassword')}</label>
+              <input id="currentPassword" name="currentPassword" type="password" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={passwordForm.current} onChange={(e) => setPasswordForm((p) => ({ ...p, current: e.target.value }))} />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.newPassword')}</label>
-              <input type="password" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={passwordForm.newPass} onChange={(e) => setPasswordForm((p) => ({ ...p, newPass: e.target.value }))} />
+              <label htmlFor="newPassword" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.newPassword')}</label>
+              <input id="newPassword" name="newPassword" type="password" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={passwordForm.newPass} onChange={(e) => setPasswordForm((p) => ({ ...p, newPass: e.target.value }))} />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.confirmPassword')}</label>
-              <input type="password" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={passwordForm.confirm} onChange={(e) => setPasswordForm((p) => ({ ...p, confirm: e.target.value }))} />
+              <label htmlFor="confirmPassword" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.confirmPassword')}</label>
+              <input id="confirmPassword" name="confirmPassword" type="password" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm" value={passwordForm.confirm} onChange={(e) => setPasswordForm((p) => ({ ...p, confirm: e.target.value }))} />
             </div>
             <Button variant="primary" onClick={handleChangePassword}>{t('settings.changePassword')}</Button>
           </div>
@@ -371,8 +372,9 @@ export default function SettingsPage() {
         <Card>
           <div className="space-y-4 max-w-lg">
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-2">{t('settings.language')}</label>
+              <label htmlFor="language" className="block text-xs font-semibold uppercase text-gray-500 mb-2">{t('settings.language')}</label>
               <select
+                id="language"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={settings.language}
                 onChange={(e) => updateSetting('language', e.target.value)}
@@ -461,8 +463,9 @@ export default function SettingsPage() {
         <Card>
           <div className="space-y-4 max-w-lg">
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpHost')}</label>
+              <label htmlFor="smtpHost" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpHost')}</label>
               <input
+                id="smtpHost"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={smtpForm.smtp_host}
                 onChange={(e) => setSmtpForm((p) => ({ ...p, smtp_host: e.target.value }))}
@@ -470,8 +473,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpPort')}</label>
+              <label htmlFor="smtpPort" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpPort')}</label>
               <input
+                id="smtpPort"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={smtpForm.smtp_port}
                 onChange={(e) => setSmtpForm((p) => ({ ...p, smtp_port: e.target.value }))}
@@ -479,8 +483,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpUser')}</label>
+              <label htmlFor="smtpUser" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpUser')}</label>
               <input
+                id="smtpUser"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={smtpForm.smtp_user}
                 onChange={(e) => setSmtpForm((p) => ({ ...p, smtp_user: e.target.value }))}
@@ -488,8 +493,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpPass')}</label>
+              <label htmlFor="smtpPass" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpPass')}</label>
               <input
+                id="smtpPass"
                 type="password"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={smtpForm.smtp_pass}
@@ -498,8 +504,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpFrom')}</label>
+              <label htmlFor="smtpFrom" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.smtpFrom')}</label>
               <input
+                id="smtpFrom"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={smtpForm.smtp_from}
                 onChange={(e) => setSmtpForm((p) => ({ ...p, smtp_from: e.target.value }))}
@@ -510,14 +517,14 @@ export default function SettingsPage() {
               <Button variant="primary" onClick={handleSaveSmtp} loading={savingSmtp}>{t('settings.saveSettings')}</Button>
               <Button variant="secondary" onClick={async () => {
                 try {
-                  const res = await api.post('/mail/test', {
+                  const res = await api.post<{ message: string }>('/mail/test', {
                     to: smtpForm.smtp_from,
                     subject: 'IMS Platform - Test Email',
                     message: '<h1>Test Email</h1><p>SMTP is working correctly.</p>',
                   });
                   toast.success(res.data?.message || 'Test email sent');
-                } catch (e: any) {
-                  toast.error(e?.response?.data?.message || t('error.saveFailed'));
+                } catch {
+                  toast.error(t('error.saveFailed'));
                 }
               }}>{t('settings.testEmail')}</Button>
             </div>
@@ -533,8 +540,9 @@ export default function SettingsPage() {
         <Card>
           <div className="space-y-4 max-w-lg">
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.dataRetention')}</label>
+              <label htmlFor="dataRetention" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.dataRetention')}</label>
               <input
+                id="dataRetention"
                 type="number"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={systemForm.data_retention_days}
@@ -542,8 +550,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.auditLogRetention')}</label>
+              <label htmlFor="auditLogRetention" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.auditLogRetention')}</label>
               <input
+                id="auditLogRetention"
                 type="number"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={systemForm.audit_log_retention_days}
@@ -551,8 +560,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.sessionTimeout')}</label>
+              <label htmlFor="sessionTimeout" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.sessionTimeout')}</label>
               <input
+                id="sessionTimeout"
                 type="number"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={systemForm.session_timeout_minutes}
@@ -560,8 +570,9 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.maxLoginAttempts')}</label>
+              <label htmlFor="maxLoginAttempts" className="block text-xs font-semibold uppercase text-gray-500 mb-1">{t('settings.maxLoginAttempts')}</label>
               <input
+                id="maxLoginAttempts"
                 type="number"
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent text-gray-900 dark:text-gray-100 text-sm"
                 value={systemForm.max_login_attempts}
@@ -576,14 +587,12 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => navigate(-1)} icon={<ArrowLeft className="h-4 w-4" />}>{t('common.back')}</Button>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('nav.settings')}</h1>
-        </div>
-      </div>
+    <PageHeader
+      actions={
+        <Button variant="ghost" onClick={() => navigate(-1)} icon={<ArrowLeft className="h-4 w-4" />}>{t('common.back')}</Button>
+      }
+    >
       <Tabs tabs={tabs} defaultTab="profile" />
-    </div>
+    </PageHeader>
   );
 }

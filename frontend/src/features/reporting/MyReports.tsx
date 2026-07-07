@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, FileText, Edit, Trash2, Play, Download, Calendar, Clock, ChevronRight } from 'lucide-react';
 import { clsx } from 'clsx';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { advancedReportingService } from '@/services/advanced-reporting.service';
@@ -42,14 +43,11 @@ export default function MyReports() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold dark:text-gray-100">{t('reports.myReports')}</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('reports.myReportsHint')}</p>
-        </div>
+    <PageHeader
+      actions={
         <Button onClick={() => navigate('/reports/builder/new')} icon={<Plus className="h-4 w-4" />}>{t('reports.newReport')}</Button>
-      </div>
+      }
+    >
 
       <div className="grid gap-4">
         {!isLoading && definitions?.length === 0 && (
@@ -103,6 +101,6 @@ export default function MyReports() {
 
       <ConfirmDialog isOpen={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={() => { if (deleteId) deleteMutation.mutate(deleteId); setDeleteId(null); }}
         title={t('common.confirmDelete')} loading={deleteMutation.isPending} />
-    </div>
+    </PageHeader>
   );
 }

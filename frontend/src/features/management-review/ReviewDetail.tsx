@@ -14,7 +14,7 @@ import { managementReviewService } from '@/services/management-review.service';
 import { userService } from '@/services/user.service';
 import { useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import type { User } from '@/types';
+import type { User, ManagementReview, ReviewInput, ReviewOutput } from '@/types';
 
 export default function ReviewDetail() {
   const { t } = useTranslation();
@@ -38,11 +38,9 @@ export default function ReviewDetail() {
   });
   const users: User[] = Array.isArray(usersData) ? usersData : [];
 
-  const r = review as any;
-
   const attendees = useMemo(() => {
-    if (!r?.attendees) return [];
-    const attendeeStr = Array.isArray(r.attendees) ? r.attendees.join(', ') : r.attendees;
+    if (!review?.attendees) return [];
+    const attendeeStr = Array.isArray(review.attendees) ? review.attendees.join(', ') : review.attendees;
     const names = attendeeStr.split(',').map((s: string) => s.trim()).filter(Boolean);
     return names
       .map((name: string) => users.find((u) => {
@@ -50,7 +48,7 @@ export default function ReviewDetail() {
         return uname === name || u.id === name || u.email === name;
       }))
       .filter(Boolean) as User[];
-  }, [r, users]);
+  }, [review, users]);
 
   const attendeeOptions = attendees.map((u) => ({
     value: u.id,
@@ -67,7 +65,7 @@ export default function ReviewDetail() {
         outputType: outputForm.outputType,
         responsiblePersonId: outputForm.responsiblePersonId || undefined,
         dueDate: outputForm.dueDate || undefined,
-      } as any);
+      });
       toast.success(t('common.success'));
       setShowOutputForm(false);
       setOutputForm({ title: '', description: '', outputType: 'action', responsiblePersonId: '', dueDate: '' });
@@ -76,7 +74,7 @@ export default function ReviewDetail() {
     setSaving(false);
   };
 
-  if (isLoading) {
+  if (isLoading || !review) {
     return <div className="flex items-center justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500" /></div>;
   }
 
@@ -94,19 +92,19 @@ export default function ReviewDetail() {
   const tabs = [
     { id: 'overview', label: t('common.overview'), content: (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card title={t('managementReview.reviewTitle')} value={r.title} />
-        <Card title={t('managementReview.reviewDate')} value={r.date ? new Date(r.date).toLocaleDateString() : '—'} />
-        <Card title={t('managementReview.reviewPeriod')} value={r.period ? t(`managementReview.${r.period}`) : '—'} />
-        <Card title={t('managementReview.status')} value={<StatusBadge status={r.status} type="review" />} />
-        <Card title={t('managementReview.chairperson')} value={r.chairperson || '—'} />
-        <Card title={t('managementReview.attendees')} value={r.attendees || '—'} />
+        <Card title={t('managementReview.reviewTitle')} value={review.title} />
+        <Card title={t('managementReview.reviewDate')} value={review.reviewDate ? new Date(review.reviewDate).toLocaleDateString() : '—'} />
+        <Card title={t('managementReview.reviewPeriod')} value={review.period ? t(`managementReview.${review.period}`) : '—'} />
+        <Card title={t('managementReview.status')} value={<StatusBadge status={review.status} type="review" />} />
+        <Card title={t('managementReview.chairperson')} value={review.chairperson?.fullName || review.chairpersonId || '—'} />
+        <Card title={t('managementReview.attendees')} value={Array.isArray(review.attendees) ? review.attendees.join(', ') : (review.attendees || '—')} />
       </div>
     )},
     { id: 'inputs', label: t('managementReview.inputs'), content: (
       <div className="space-y-3">
-        {(r.inputs || []).length === 0 ? (
+        {(review.inputs || []).length === 0 ? (
           <p className="text-center py-12 text-gray-500 text-sm">{t('common.noData')}</p>
-        ) : (r.inputs || []).map((input: any) => (
+        ) : (review.inputs || []).map((input: ReviewInput) => (
           <div key={input.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-4">
             <div className="flex items-center justify-between mb-2">
               <h3 className="font-medium text-gray-900 dark:text-gray-100">{input.title}</h3>
@@ -122,22 +120,22 @@ export default function ReviewDetail() {
         <div className="flex items-center justify-between">
           <Button size="sm" onClick={() => setShowOutputForm(true)} icon={<Plus className="h-4 w-4" />}>{t('managementReview.addOutput')}</Button>
         </div>
-        {(r.outputs || []).length === 0 ? (
+        {(review.outputs || []).length === 0 ? (
           <p className="text-center py-12 text-gray-500 text-sm">{t('common.noData')}</p>
-        ) : (r.outputs || []).map((output: any) => (
+        ) : (review.outputs || []).map((output: ReviewOutput) => (
           <div key={output.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-800 p-4">
             <div className="flex items-start justify-between mb-2">
               <div>
                 <h3 className="font-medium text-gray-900 dark:text-gray-100">{output.title}</h3>
-                {(output.dueDate || output.responsiblePerson) && (
+                {(output.targetDate || output.responsiblePerson) && (
                   <p className="text-sm text-gray-500">
-                    {output.dueDate && <>Due: {output.dueDate}</>}
-                    {output.dueDate && output.responsiblePerson && <> · </>}
+                    {output.targetDate && <>Due: {output.targetDate}</>}
+                    {output.targetDate && output.responsiblePerson && <> · </>}
                     {output.responsiblePerson && <>{output.responsiblePerson.fullName || output.responsiblePersonId}</>}
                   </p>
                 )}
               </div>
-              <span className="text-xs text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">{output.outputType || output.category}</span>
+              <span className="text-xs text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">{output.category}</span>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400">{output.description}</p>
           </div>
@@ -151,7 +149,7 @@ export default function ReviewDetail() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" onClick={() => navigate('/management-review')} icon={<ArrowLeft className="h-4 w-4" />}>{t('common.back')}</Button>
-          <h1 className="text-2xl font-bold">{r.title}</h1>
+          <h1 className="text-2xl font-bold">{review.title}</h1>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowAutoGen(true)} icon={<Wand2 className="h-4 w-4" />}>{t('managementReview.autoGenerate')}</Button>
@@ -165,8 +163,8 @@ export default function ReviewDetail() {
           <div className="space-y-4">
             <Input label={t('managementReview.outputTitle')} value={outputForm.title} onChange={(e) => setOutputForm({ ...outputForm, title: e.target.value })} />
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('managementReview.outputDescription')}</label>
-              <textarea className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500" rows={3} value={outputForm.description} onChange={(e) => setOutputForm({ ...outputForm, description: e.target.value })} />
+              <label htmlFor="outputDescription" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('managementReview.outputDescription')}</label>
+              <textarea id="outputDescription" name="outputDescription" className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500" rows={3} value={outputForm.description} onChange={(e) => setOutputForm({ ...outputForm, description: e.target.value })} />
             </div>
             <Select label={t('managementReview.outputCategory')} options={[
               { value: 'action', label: t('managementReview.outputs') + ' - Action' },

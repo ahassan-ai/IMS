@@ -5,6 +5,7 @@ import { ArrowLeft, FileText, Download, Printer, AlertTriangle, RefreshCw } from
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { auditService } from '@/services/audit.service';
+import type { Audit, User } from '@/types';
 
 export default function AuditPlanView() {
   const { t } = useTranslation();
@@ -35,7 +36,8 @@ export default function AuditPlanView() {
   const a = audit!;
   const formatDate = (d: string) => d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '-';
   const departmentName = a.department?.name || a.departmentId || '-';
-  const auditors = [a.leadAuditor ? { name: a.leadAuditor.fullName || a.leadAuditor.name || '-', type: 'Lead' } : null, ...(a.auditors || a.auditorTeam || []).map((aud: any) => ({ name: aud.fullName || aud.name || '-', type: 'Auditor' }))].filter(Boolean);
+  const auditorTeam = (a as Audit & { auditorTeam?: User[] }).auditorTeam;
+  const auditorList: { name: string; type: string }[] = [a.leadAuditor ? { name: a.leadAuditor.fullName || '-', type: 'Lead' } : null, ...(a.auditors || auditorTeam || []).map((aud: User) => ({ name: aud.fullName || aud.firstName || '-', type: 'Auditor' }))].filter(Boolean) as { name: string; type: string }[];
 
   return (
     <div className="space-y-6">
@@ -102,7 +104,7 @@ export default function AuditPlanView() {
           <div>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{t('auditManagement.auditorTeam')}</h3>
             <div className="flex flex-wrap gap-3">
-              {auditors.map((aud: any, i: number) => (
+              {auditorList.map((aud: { name: string; type: string }, i: number) => (
                 <div key={i} className="bg-gray-50 dark:bg-gray-800/50 border dark:border-gray-700 rounded-lg px-4 py-2 text-sm">
                   <span className="font-medium text-gray-900 dark:text-gray-100">{aud.name}</span>
                   <span className="text-xs text-gray-500 ml-2">({aud.type})</span>

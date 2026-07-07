@@ -4,6 +4,7 @@ import type { ClauseHeatmapData } from '@/types';
 
 interface ClauseHeatmapProps {
   data: ClauseHeatmapData[];
+  loading?: boolean;
 }
 
 function getColor(value: number): string {
@@ -18,8 +19,19 @@ function getTextColor(value: number): string {
   return value < 60 ? 'text-white' : 'text-gray-900';
 }
 
-export function ClauseHeatmap({ data }: ClauseHeatmapProps) {
+export function ClauseHeatmap({ data, loading }: ClauseHeatmapProps) {
   const { t } = useTranslation();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64 text-gray-400">
+        <div className="flex items-center gap-2">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+          <span className="text-sm">{t('common.loading')}</span>
+        </div>
+      </div>
+    );
+  }
 
   if (!data.length) {
     return (

@@ -4,7 +4,7 @@ import { Badge } from './Badge';
 
 interface StatusBadgeProps {
   status: string;
-  type: 'audit' | 'finding' | 'ncr' | 'capa' | 'document' | 'risk' | 'review' | 'auditor';
+  type: 'audit' | 'audit_program' | 'finding' | 'ncr' | 'capa' | 'document' | 'risk' | 'review' | 'auditor' | 'certificate' | 'knowledge' | 'approval_matrix' | 'project' | 'iso_standard' | 'user' | 'role' | 'department' | 'site' | 'organization' | 'supplier' | 'survey' | 'asset' | 'meeting' | 'suggestion' | 'training' | 'ohs-hazard' | 'ohs-incident';
   className?: string;
 }
 
@@ -18,6 +18,11 @@ const statusColors: Record<string, Record<string, string>> = {
     draft: 'default',
     approved: 'info',
     on_hold: 'warning',
+  },
+  audit_program: {
+    draft: 'default',
+    active: 'success',
+    completed: 'info',
   },
   finding: {
     open: 'danger',
@@ -72,6 +77,111 @@ const statusColors: Record<string, Record<string, string>> = {
     inactive: 'default',
     on_leave: 'warning',
   },
+  certificate: {
+    active: 'success',
+    expired: 'default',
+    suspended: 'warning',
+    withdrawn: 'danger',
+  },
+  knowledge: {
+    draft: 'default',
+    published: 'success',
+    archived: 'default',
+  },
+  approval_matrix: {
+    draft: 'default',
+    active: 'success',
+  },
+  project: {
+    active: 'success',
+    inactive: 'default',
+    on_hold: 'warning',
+    completed: 'info',
+    cancelled: 'danger',
+  },
+  iso_standard: {
+    draft: 'default',
+    published: 'info',
+    active: 'success',
+    archived: 'default',
+    obsolete: 'danger',
+  },
+  user: {
+    active: 'success',
+    inactive: 'default',
+  },
+  role: {
+    active: 'success',
+    inactive: 'default',
+  },
+  department: {
+    active: 'success',
+    inactive: 'default',
+  },
+  site: {
+    active: 'success',
+    inactive: 'default',
+  },
+  organization: {
+    active: 'success',
+    inactive: 'default',
+  },
+  supplier: {
+    pending: 'warning',
+    approved: 'success',
+    suspended: 'danger',
+    blacklisted: 'default',
+  },
+  survey: {
+    draft: 'default',
+    active: 'success',
+    closed: 'info',
+    archived: 'default',
+  },
+  asset: {
+    active: 'success',
+    inactive: 'default',
+    under_maintenance: 'warning',
+    retired: 'default',
+    lost: 'danger',
+  },
+  meeting: {
+    scheduled: 'info',
+    in_progress: 'warning',
+    completed: 'success',
+    cancelled: 'default',
+  },
+  suggestion: {
+    submitted: 'info',
+    under_review: 'warning',
+    approved: 'success',
+    rejected: 'default',
+    implemented: 'purple',
+  },
+  training: {
+    draft: 'default',
+    active: 'success',
+    completed: 'info',
+    cancelled: 'default',
+    planned: 'info',
+    in_progress: 'warning',
+    enrolled: 'info',
+    dropped: 'default',
+  },
+  'ohs-hazard': {
+    identified: 'warning',
+    assessed: 'info',
+    controlled: 'success',
+    monitoring: 'purple',
+    closed: 'default',
+  },
+  'ohs-incident': {
+    reported: 'danger',
+    investigating: 'warning',
+    action_taken: 'info',
+    closed: 'success',
+    open: 'info',
+  },
 };
 
 function snakeToCamel(str: string): string {
@@ -80,9 +190,12 @@ function snakeToCamel(str: string): string {
 
 const statusSection: Record<string, string> = {
   review: 'managementReview',
+  audit_program: 'auditProgram',
+  approval_matrix: 'approvalMatrix',
+  iso_standard: 'isoStandard',
 };
 
-const flatStatusTypes = ['document', 'auditor', 'managementReview'];
+const flatStatusTypes = ['document', 'auditor', 'managementReview', 'auditProgram'];
 
 export function StatusBadge({ status, type, className }: StatusBadgeProps) {
   const { t } = useTranslation();

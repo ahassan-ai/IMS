@@ -1,13 +1,18 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Eye, Trash2, CheckCircle } from 'lucide-react';
+import { Plus, Edit, Eye, Trash2, CheckCircle, Copy } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { BulkActionBar } from '@/components/ui/BulkActionBar';
 import { Pagination } from '@/components/ui/Pagination';
+import FilterBar from '@/components/ui/FilterBar';
+import { useFilters } from '@/hooks/useFilters';
+
 import { workflowDesignerService } from '@/services/workflow-designer.service';
 import type { WorkflowDefinition } from '@/types';
 import toast from 'react-hot-toast';
@@ -17,16 +22,41 @@ export default function WorkflowList() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<'delete' | null>(null);
   const [page, setPage] = useState(1);
   const limit = 25;
+  const { filters, setFilter, clearFilters } = useFilters();
 
-  const queryParams = { page: String(page), limit: String(limit) };
+  const queryParams = {
+    ...filters,
+    page: String(page),
+    limit: String(limit),
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['workflow-definitions', queryParams],
     queryFn: () => workflowDesignerService.getAllDefinitions(queryParams),
     placeholderData: (prev) => prev,
   });
+
+  const items = data?.data || [];
+  const total = data?.meta?.total || 0;
+
+  const filterFields = [
+    { key: 'status', label: 'All Statuses', type: 'select' as const, options: [
+      { value: 'draft', label: 'Draft' },
+      { value: 'active', label: 'Active' },
+      { value: 'archived', label: 'Archived' },
+    ]},
+    { key: 'entityType', label: 'Entity Type', type: 'select' as const, options: [
+      { value: 'audit', label: 'Audit' },
+      { value: 'ncr', label: 'NCR' },
+      { value: 'capa', label: 'CAPA' },
+      { value: 'document', label: 'Document' },
+      { value: 'finding', label: 'Finding' },
+    ]},
+  ];
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => workflowDesignerService.deleteDefinition(id),
@@ -35,6 +65,39 @@ export default function WorkflowList() {
       queryClient.invalidateQueries({ queryKey: ['workflow-definitions'] });
     },
     onError: () => toast.error(t('common.error')),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => workflowDesignerService.duplicate(id),
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      queryClient.invalidateQueries({ queryKey: ['workflow-definitions'] });
+    },
+    onError: () => toast.error(t('common.error')),
+  });
+
+  const bulkDuplicateMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => workflowDesignerService.duplicate(id)));
+    },
+    onSuccess: () => {
+      toast.success(t('common.success'));
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['workflow-definitions'] });
+    },
+    onError: () => toast.error(t('error.duplicateFailed')),
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => workflowDesignerService.deleteDefinition(id)));
+    },
+    onSuccess: () => {
+      toast.success(t('common.deleted'));
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['workflow-definitions'] });
+    },
+    onError: () => toast.error(t('error.deleteFailed')),
   });
 
   const publishMutation = useMutation({
@@ -54,12 +117,29 @@ export default function WorkflowList() {
     finding: 'bg-orange-100 text-orange-800',
   };
 
+  const handleFilterChange = useCallback((key: string, value: string) => {
+    setFilter(key, value);
+    setPage(1);
+  }, [setFilter]);
+
+  const handleFilterClear = useCallback(() => {
+    clearFilters();
+    setPage(1);
+  }, [clearFilters]);
+
+  const handleSearch = useCallback((value: string) => {
+    setFilter('search', value);
+    setPage(1);
+  }, [setFilter]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('workflowDesigner.title')}</h1>
-        <Button onClick={() => navigate('/workflows/new')} icon={<Plus />}>{t('workflowDesigner.newWorkflow')}</Button>
-      </div>
+    <PageHeader
+      actions={
+        <div className="flex items-center gap-2">
+          <Button onClick={() => navigate('/workflows/new')} icon={<Plus />}>{t('workflowDesigner.newWorkflow')}</Button>
+        </div>
+      }
+    >
 
       <DataTable
         columns={[
@@ -108,6 +188,9 @@ export default function WorkflowList() {
                     <CheckCircle className="w-4 h-4 text-green-500" />
                   </button>
                 )}
+                <button onClick={() => { duplicateMutation.mutate(item.id); }} title={t('common.copy')}>
+                  <Copy className="w-4 h-4" />
+                </button>
                 <button onClick={() => setDeleteId(item.id)} title={t('common.delete')}>
                   <Trash2 className="w-4 h-4 text-red-500" />
                 </button>
@@ -115,12 +198,27 @@ export default function WorkflowList() {
             ),
           },
         ]}
-        data={Array.isArray(data) ? data : []}
+        data={items}
         keyExtractor={(item: WorkflowDefinition) => item.id}
         loading={isLoading}
+        selectable
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
         searchable
+        searchValue={filters.search || ''}
+        onSearch={handleSearch}
+        filters={
+          <FilterBar
+            fields={filterFields}
+            values={filters}
+            onChange={handleFilterChange}
+            onClear={handleFilterClear}
+          />
+        }
         onRowClick={(item: WorkflowDefinition) => navigate(`/workflows/${item.id}`)}
       />
+
+      <Pagination currentPage={page} totalPages={Math.ceil(total / limit)} total={total} pageSize={limit} onPageChange={setPage} />
 
       <ConfirmDialog
         isOpen={!!deleteId}
@@ -131,6 +229,23 @@ export default function WorkflowList() {
         }}
         loading={deleteMutation.isPending}
       />
-    </div>
+      <ConfirmDialog
+        isOpen={bulkAction === 'delete'}
+        onClose={() => setBulkAction(null)}
+        onConfirm={() => {
+          bulkDeleteMutation.mutate(selectedIds);
+          setBulkAction(null);
+        }}
+        loading={bulkDeleteMutation.isPending}
+      />
+
+      <BulkActionBar
+        selectedCount={selectedIds.length}
+        onDelete={() => setBulkAction('delete')}
+        onDuplicate={() => bulkDuplicateMutation.mutate(selectedIds)}
+        onClear={() => setSelectedIds([])}
+        loading={bulkDuplicateMutation.isPending || bulkDeleteMutation.isPending}
+      />
+    </PageHeader>
   );
 }
