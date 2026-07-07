@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "prepare": "husky",
-    "test": "cd backend && npm test -- --no-coverage && cd ../frontend && npm test",
+    "test": "cd backend && npm test -- --no-coverage; cd ../frontend && npm test",
     "lint": "cd backend && npm run lint && cd ../frontend && npm run lint",
     "lint:backend": "cd backend && npm run lint",
     "lint:frontend": "cd frontend && npm run lint"
@@ -13,5 +13,8 @@
     "@commitlint/config-conventional": "^19.8.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2"
+  },
+  "dependencies": {
+    "jwks-rsa": "^4.1.0"
   }
 }

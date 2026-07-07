@@ -42,3 +42,6 @@ backend/check-db.ts
 backend/fix-auth.ts
 backend/test-errors.ts
 backend/test_delete.mjs
+
+# Temp root files
+/0
