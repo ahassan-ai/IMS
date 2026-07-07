@@ -10,7 +10,7 @@ export class CreateReportDefinitionDto {
   @ApiPropertyOptional() @IsOptional() @IsString() groupBy?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() sortBy?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['ASC', 'DESC']) sortOrder?: 'ASC' | 'DESC';
-  @ApiPropertyOptional() @IsOptional() @IsObject() chartConfig?: any;
+  @ApiPropertyOptional() @IsOptional() @IsObject() chartConfig?: Record<string, unknown>;
 }
 
 export class UpdateReportDefinitionDto {
@@ -22,7 +22,7 @@ export class UpdateReportDefinitionDto {
   @ApiPropertyOptional() @IsOptional() @IsString() groupBy?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() sortBy?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['ASC', 'DESC']) sortOrder?: 'ASC' | 'DESC';
-  @ApiPropertyOptional() @IsOptional() @IsObject() chartConfig?: any;
+  @ApiPropertyOptional() @IsOptional() @IsObject() chartConfig?: Record<string, unknown>;
 }
 
 export class CreateReportScheduleDto {

@@ -1,5 +1,11 @@
-import { IsString, IsOptional, IsUUID, IsInt, IsBoolean, IsArray, IsObject, IsNumber, Min } from 'class-validator';
+import { IsString, IsOptional, IsUUID, IsInt, IsBoolean, IsArray, IsObject, IsNumber, Min, IsEnum } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export enum SortOrder {
+  ASC = 'ASC',
+  DESC = 'DESC',
+}
 
 export class CreateWorkflowDefinitionDto {
   @ApiProperty()
@@ -18,7 +24,7 @@ export class CreateWorkflowDefinitionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 }
 
 export class UpdateWorkflowDefinitionDto {
@@ -45,7 +51,7 @@ export class UpdateWorkflowDefinitionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 }
 
 export class CreateWorkflowStageDto {
@@ -74,7 +80,7 @@ export class CreateWorkflowStageDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -121,7 +127,7 @@ export class UpdateWorkflowStageDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -174,7 +180,7 @@ export class CreateWorkflowTransitionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  conditionConfig?: Record<string, any>;
+  conditionConfig?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -211,7 +217,7 @@ export class UpdateWorkflowTransitionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  conditionConfig?: Record<string, any>;
+  conditionConfig?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -229,6 +235,35 @@ export class WorkflowFilterDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  limit?: number = 10;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiPropertyOptional({ enum: SortOrder, default: SortOrder.DESC })
+  @IsOptional()
+  @IsEnum(SortOrder)
+  sortOrder?: SortOrder = SortOrder.DESC;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  search?: string;
 }
 
 export class ExecuteTransitionDto {
@@ -249,7 +284,7 @@ export class ExecuteTransitionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export class StartWorkflowInstanceDto {
@@ -268,19 +303,21 @@ export class StartWorkflowInstanceDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  context?: Record<string, any>;
+  context?: Record<string, unknown>;
 }
+
+export type WorkflowCanvasItem = Record<string, unknown> & { id?: string };
 
 export class SaveWorkflowDto {
   @ApiProperty()
   @IsObject()
-  definition: Record<string, any>;
+  definition: Record<string, unknown>;
 
   @ApiProperty()
   @IsArray()
-  stages: any[];
+  stages: WorkflowCanvasItem[];
 
   @ApiProperty()
   @IsArray()
-  transitions: any[];
+  transitions: WorkflowCanvasItem[];
 }

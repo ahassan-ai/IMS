@@ -1,7 +1,7 @@
 import { IsOptional, IsString, IsUUID, IsDateString, IsIn } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
-export const EXPORT_FORMATS = ['pdf', 'excel', 'pptx', 'docx'] as const;
+export const EXPORT_FORMATS = ['pdf', 'excel', 'pptx', 'docx', 'csv'] as const;
 
 export class ReportQueryDto {
   @ApiPropertyOptional()

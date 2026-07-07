@@ -6,7 +6,7 @@ export class AuditCalendarEvent {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Audit, a => a.calendarEvents)
+  @ManyToOne(() => Audit, a => a.calendarEvents, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditId' })
   audit: Audit;
 

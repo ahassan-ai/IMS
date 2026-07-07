@@ -1,9 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { IsoClause } from '../../iso-standards/entities/iso-clause.entity';
 import { User } from '../../users/entities/user.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('compliance_obligations')
-export class ComplianceObligation {
+export class ComplianceObligation extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

@@ -7,7 +7,7 @@ export class NcrVerification {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Ncr, n => n.verifications)
+  @ManyToOne(() => Ncr, n => n.verifications, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'ncrId' })
   ncr: Ncr;
 

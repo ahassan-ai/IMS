@@ -2,13 +2,14 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, On
 import { ChecklistSection } from './checklist-section.entity';
 import { IsoClause } from '../../iso-standards/entities/iso-clause.entity';
 import { ChecklistResponse } from './checklist-response.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('checklist_questions')
-export class ChecklistQuestion {
+export class ChecklistQuestion extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => ChecklistSection, s => s.questions)
+  @ManyToOne(() => ChecklistSection, s => s.questions, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'sectionId' })
   section: ChecklistSection;
 

@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { ReportingController } from './reporting.controller';
-import { ReportingService } from './reporting.service';
+import { ReportGeneratorService } from './report-generator.service';
+import { ReportExportService } from './report-export.service';
+import { DataImportService } from './data-import.service';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
 
 @Module({
-  imports: [],
+  imports: [AuditTrailModule],
   controllers: [ReportingController],
-  providers: [ReportingService],
-  exports: [ReportingService],
+  providers: [ReportGeneratorService, ReportExportService, DataImportService],
+  exports: [ReportGeneratorService],
 })
 export class ReportingModule {}

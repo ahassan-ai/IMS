@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Ncr } from './entities/ncr.entity';
@@ -10,11 +10,15 @@ import { IsoClause } from '../iso-standards/entities/iso-clause.entity';
 import { User } from '../users/entities/user.entity';
 import { CapaRecord } from '../capa/entities/capa-record.entity';
 import { DigitalSignature } from '../digital-signatures/entities/digital-signature.entity';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 import { CreateNcrDto } from './dto/create-ncr.dto';
 import { UpdateNcrDto } from './dto/update-ncr.dto';
 import { CreateInvestigationDto } from './dto/create-investigation.dto';
 import { CreateVerificationDto } from './dto/create-verification.dto';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { NcrFilterDto } from './dto/ncr-filter.dto';
+import { buildWhere, applySearch } from '../../common/utils/filter-builder';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
+import { PaginatedResult } from '../../common/dto/pagination.dto';
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   open: ['investigation'],
@@ -26,6 +30,8 @@ const VALID_TRANSITIONS: Record<string, string[]> = {
 
 @Injectable()
 export class NcrsService {
+  private readonly logger = new Logger(NcrsService.name);
+
   constructor(
     @InjectRepository(Ncr)
     private ncrRepository: Repository<Ncr>,
@@ -42,9 +48,10 @@ export class NcrsService {
     @InjectRepository(User)
     private userRepository: Repository<User>,
     private dataSource: DataSource,
+    private auditTrailService: AuditTrailService,
   ) {}
 
-  async create(dto: CreateNcrDto): Promise<Ncr> {
+  async create(dto: CreateNcrDto, userId?: string): Promise<Ncr> {
     const finding = await this.findingRepository.findOne({ where: { id: dto.findingId } });
     if (!finding) throw new NotFoundException('Finding not found');
 
@@ -62,32 +69,73 @@ export class NcrsService {
 
     const ncrNumber = await this.generateNcrNumber();
 
-    const ncr = this.ncrRepository.create({
-      ...dto,
-      ncrNumber,
-      status: 'open',
-      openedDate: new Date(),
-      dueDate: new Date(dto.dueDate),
-    });
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const ncr = queryRunner.manager.create(Ncr, {
+        ...dto,
+        ncrNumber,
+        status: 'open',
+        openedDate: new Date(),
+        dueDate: new Date(dto.dueDate),
+      });
 
-    const saved = await this.ncrRepository.save(ncr);
+      const saved = await queryRunner.manager.save(Ncr, ncr);
 
-    finding.status = 'corrective_action';
-    await this.findingRepository.save(finding);
+      finding.status = 'corrective_action';
+      await queryRunner.manager.save(Finding, finding);
 
-    return saved;
+      await queryRunner.commitTransaction();
+
+      await this.auditTrailService.log({
+        entityType: 'ncr',
+        entityId: saved.id,
+        action: 'ncr.created',
+        metadata: { ncrNumber: saved.ncrNumber, findingId: dto.findingId, auditId: dto.auditId },
+        userId,
+      });
+
+      return saved;
+    } catch (err) {
+      await queryRunner.rollbackTransaction();
+      throw err;
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async findAll(paginationDto?: PaginationDto) {
-    const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const } = paginationDto || {};
-    const order: any = sortBy ? { [sortBy]: sortOrder } : { createdAt: 'DESC' };
-    const [data, total] = await this.ncrRepository.findAndCount({
-      relations: ['finding', 'audit', 'clause', 'responsibleOwner', 'investigations', 'verifications', 'capa'],
-      order,
-      skip: (page - 1) * limit,
-      take: limit,
+  async findAll(filterDto?: NcrFilterDto) {
+    const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const, search, ...filters } = filterDto || {};
+    const where = buildWhere<Ncr>(filters, {
+      exactFields: ['status', 'riskLevel'],
+      arrayFields: ['auditId', 'responsibleOwnerId', 'clauseId'],
+      dateRangeFields: [{ field: 'dueDate', startKey: 'dueDateFrom', endKey: 'dueDateTo' }],
     });
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+
+    const qb = this.ncrRepository
+      .createQueryBuilder('ncr')
+      .leftJoinAndSelect('ncr.finding', 'finding')
+      .leftJoinAndSelect('ncr.audit', 'audit')
+      .leftJoinAndSelect('ncr.clause', 'clause')
+      .leftJoinAndSelect('ncr.responsibleOwner', 'responsibleOwner')
+      .leftJoinAndSelect('ncr.capa', 'capa');
+
+    Object.entries(where).forEach(([key, value]) => {
+      qb.andWhere(`ncr.${key} = :${key}`, { [key]: value });
+    });
+
+    applySearch(qb, search, ['ncrNumber', 'description', 'evidence', 'rootCause'], 'ncr');
+
+    if (sortBy) {
+      qb.orderBy(`ncr.${sortBy}`, sortOrder || 'DESC');
+    } else {
+      qb.orderBy('ncr.createdAt', 'DESC');
+    }
+    qb.skip((page - 1) * limit).take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return PaginatedResult.from(data, total, page, limit);
   }
 
   async findOne(id: string): Promise<Ncr> {
@@ -134,7 +182,7 @@ export class NcrsService {
     return ncr;
   }
 
-  async update(id: string, dto: UpdateNcrDto): Promise<Ncr> {
+  async update(id: string, dto: UpdateNcrDto, userId?: string): Promise<Ncr> {
     const ncr = await this.findOne(id);
 
     if (ncr.status !== 'open') {
@@ -154,7 +202,17 @@ export class NcrsService {
     Object.assign(ncr, dto);
     if (dto.dueDate) ncr.dueDate = new Date(dto.dueDate);
 
-    return this.ncrRepository.save(ncr);
+    const saved = await this.ncrRepository.save(ncr);
+
+    await this.auditTrailService.log({
+      entityType: 'ncr',
+      entityId: id,
+      action: 'ncr.updated',
+      metadata: { ncrNumber: saved.ncrNumber },
+      userId,
+    });
+
+    return saved;
   }
 
   async updateStatus(id: string, status: string, userId: string): Promise<Ncr> {
@@ -196,13 +254,24 @@ export class NcrsService {
       }
     }
 
+    const previousStatus = ncr.status;
     ncr.status = status;
 
     if (status === 'closure') {
       ncr.closedDate = new Date();
     }
 
-    return this.ncrRepository.save(ncr);
+    const saved = await this.ncrRepository.save(ncr);
+
+    await this.auditTrailService.log({
+      entityType: 'ncr',
+      entityId: id,
+      action: 'ncr.status.updated',
+      changes: { previousStatus, newStatus: status },
+      userId,
+    });
+
+    return saved;
   }
 
   async addInvestigation(id: string, dto: CreateInvestigationDto, userId: string): Promise<NcrInvestigation> {
@@ -248,24 +317,32 @@ export class NcrsService {
     return this.verificationRepository.save(verification);
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, userId?: string): Promise<void> {
     const ncr = await this.findOne(id);
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    try {
-      await queryRunner.manager.delete(NcrVerification, { ncrId: id });
-      await queryRunner.manager.delete(NcrInvestigation, { ncrId: id });
-      await queryRunner.manager.delete(DigitalSignature, { ncrId: id });
-      await queryRunner.manager.delete(CapaRecord, { ncrId: id });
-      await queryRunner.manager.remove(ncr);
-      await queryRunner.commitTransaction();
-    } catch (err) {
-      await queryRunner.rollbackTransaction();
-      throw err;
-    } finally {
-      await queryRunner.release();
-    }
+
+    await this.ncrRepository.update(id, {
+      deletedAt: new Date(),
+      deletedBy: userId,
+    });
+
+    await this.auditTrailService.log({
+      entityType: 'ncr',
+      entityId: id,
+      action: 'ncr.deleted',
+      metadata: { ncrNumber: ncr.ncrNumber, auditId: ncr.auditId },
+      userId,
+    });
+
+    this.logger.log(`NCR ${ncr.ncrNumber} (${id}) soft-deleted by user ${userId}`);
+  }
+
+  async duplicate(id: string): Promise<Ncr> {
+    return duplicateEntity(this.ncrRepository, id, (clone) => {
+      delete clone.ncrNumber;
+      delete clone.status;
+      delete clone.closedDate;
+      return clone;
+    });
   }
 
   private async generateNcrNumber(): Promise<string> {
@@ -275,7 +352,7 @@ export class NcrsService {
     const lastNcr = await this.ncrRepository
       .createQueryBuilder('n')
       .where('n.ncrNumber LIKE :prefix', { prefix: `${prefix}%` })
-      .orderBy('n.ncrNumber', 'DESC')
+      .orderBy('n."ncrNumber"', 'DESC')
       .setLock('pessimistic_write')
       .getOne();
 

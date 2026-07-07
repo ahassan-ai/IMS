@@ -158,9 +158,105 @@ export class GenerateChecklistDto {
   department?: string;
 }
 
+export class ScheduleAuditsDto {
+  @ApiPropertyOptional({ description: 'JSON string of departments with risk scores' })
+  @IsOptional()
+  @IsString()
+  departmentRisks?: string;
+
+  @ApiPropertyOptional({ description: 'JSON string of recent NCR data' })
+  @IsOptional()
+  @IsString()
+  ncrData?: string;
+
+  @ApiPropertyOptional({ description: 'JSON string of recent findings data' })
+  @IsOptional()
+  @IsString()
+  findingData?: string;
+
+  @ApiPropertyOptional({ description: 'JSON string of unresolved risks' })
+  @IsOptional()
+  @IsString()
+  riskData?: string;
+
+  @ApiPropertyOptional({ description: 'Audit frequency in months (default 12)' })
+  @IsOptional()
+  frequencyMonths?: number;
+
+  @ApiPropertyOptional({ description: 'Date range start (YYYY-MM-DD)' })
+  @IsOptional()
+  @IsString()
+  startDate?: string;
+
+  @ApiPropertyOptional({ description: 'Date range end (YYYY-MM-DD)' })
+  @IsOptional()
+  @IsString()
+  endDate?: string;
+
+  @ApiPropertyOptional({ description: 'Preferred language for response (ar/en)' })
+  @IsOptional()
+  @IsString()
+  language?: string;
+}
+
+export class DetectAnomaliesDto {
+  @ApiProperty({ description: 'JSON string of NCR/finding history data' })
+  @IsString()
+  ncrHistory: string;
+
+  @ApiPropertyOptional({ description: 'Department filter' })
+  @IsOptional()
+  @IsString()
+  department?: string;
+
+  @ApiPropertyOptional({ description: 'Date range start (YYYY-MM-DD)' })
+  @IsOptional()
+  @IsString()
+  startDate?: string;
+
+  @ApiPropertyOptional({ description: 'Date range end (YYYY-MM-DD)' })
+  @IsOptional()
+  @IsString()
+  endDate?: string;
+
+  @ApiPropertyOptional({ description: 'Preferred language for response (ar/en)' })
+  @IsOptional()
+  @IsString()
+  language?: string;
+}
+
+export class TranslateReportDto {
+  @ApiProperty({ description: 'Text to translate' })
+  @IsString()
+  text: string;
+
+  @ApiProperty({ description: 'Source language (ar/en)' })
+  @IsString()
+  sourceLanguage: string;
+
+  @ApiProperty({ description: 'Target language (ar/en)' })
+  @IsString()
+  targetLanguage: string;
+}
+
+export class ChatDto {
+  @ApiProperty({ description: 'User message prompt' })
+  @IsString()
+  prompt: string;
+
+  @ApiPropertyOptional({ description: 'Action context' })
+  @IsOptional()
+  @IsString()
+  action?: string;
+
+  @ApiPropertyOptional({ description: 'Additional context as JSON string' })
+  @IsOptional()
+  context?: Record<string, unknown>;
+}
+
 export class AiResponseDto {
   success: boolean;
-  data: any;
+  data: unknown;
   model?: string;
   processingTimeMs?: number;
   cached?: boolean;

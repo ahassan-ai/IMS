@@ -6,15 +6,19 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { Permissions } from '../../common/decorators/permissions.decorator';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { DuplicateDto } from '../../common/dto/duplicate.dto';
 
 @ApiTags('Roles')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Controller('roles')
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 
   @Post()
+  @Permissions('role', 'write')
   @Roles('admin')
   @ApiOperation({ summary: 'Create a new role' })
   @ApiResponse({ status: 201, description: 'Role created' })
@@ -23,6 +27,7 @@ export class RolesController {
   }
 
   @Get()
+  @Permissions('role', 'read')
   @ApiOperation({ summary: 'Get all roles' })
   @ApiResponse({ status: 200, description: 'Roles retrieved' })
   findAll() {
@@ -30,6 +35,7 @@ export class RolesController {
   }
 
   @Get(':id')
+  @Permissions('role', 'read')
   @ApiOperation({ summary: 'Get role by ID' })
   @ApiResponse({ status: 200, description: 'Role found' })
   @ApiResponse({ status: 404, description: 'Role not found' })
@@ -38,6 +44,7 @@ export class RolesController {
   }
 
   @Patch(':id')
+  @Permissions('role', 'write')
   @Roles('admin')
   @ApiOperation({ summary: 'Update a role' })
   @ApiResponse({ status: 200, description: 'Role updated' })
@@ -45,7 +52,17 @@ export class RolesController {
     return this.rolesService.update(id, dto);
   }
 
+  @Post(':id/duplicate')
+  @Permissions('role', 'write')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Duplicate a role' })
+  @ApiResponse({ status: 201, description: 'Role duplicated' })
+  duplicate(@Param('id') id: string, @Body() dto: DuplicateDto) {
+    return this.rolesService.duplicate(id, dto.name);
+  }
+
   @Delete(':id')
+  @Permissions('role', 'write')
   @Roles('admin')
   @ApiOperation({ summary: 'Delete a role' })
   @ApiResponse({ status: 200, description: 'Role deleted' })

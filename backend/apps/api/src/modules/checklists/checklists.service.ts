@@ -1,15 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
 import { ChecklistTemplate } from './entities/checklist-template.entity';
 import { ChecklistSection } from './entities/checklist-section.entity';
 import { ChecklistQuestion } from './entities/checklist-question.entity';
 import { ChecklistResponse } from './entities/checklist-response.entity';
 import { ChecklistEvidence } from './entities/checklist-evidence.entity';
+import { PaginationDto, PaginatedResult } from '../../common/dto/pagination.dto';
+import { applySearch } from '../../common/utils/filter-builder';
 import { CreateChecklistTemplateDto } from './dto/create-checklist-template.dto';
 import { UpdateChecklistTemplateDto } from './dto/update-checklist-template.dto';
 import { CreateChecklistResponseDto } from './dto/create-checklist-response.dto';
 import { AddEvidenceDto } from './dto/add-evidence.dto';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 
 @Injectable()
 export class ChecklistsService {
@@ -24,9 +27,10 @@ export class ChecklistsService {
     private responseRepository: Repository<ChecklistResponse>,
     @InjectRepository(ChecklistEvidence)
     private evidenceRepository: Repository<ChecklistEvidence>,
+    private auditTrailService: AuditTrailService,
   ) {}
 
-  async createTemplate(dto: CreateChecklistTemplateDto): Promise<ChecklistTemplate> {
+  async createTemplate(dto: CreateChecklistTemplateDto, userId?: string): Promise<ChecklistTemplate> {
     const template = this.templateRepository.create({
       name: dto.name,
       description: dto.description || undefined,
@@ -64,43 +68,93 @@ export class ChecklistsService {
       }
     }
 
+    await this.auditTrailService.log({
+      entityType: 'checklist_template',
+      entityId: saved.id,
+      action: 'checklist_template.created',
+      metadata: { name: saved.name },
+      userId,
+    });
+
     return this.findOneTemplate(saved.id);
   }
 
-  async findAllTemplates(): Promise<ChecklistTemplate[]> {
-    return this.templateRepository.find({
-      relations: ['standard', 'department'],
-      order: { createdAt: 'DESC' },
-    });
+  async findAllTemplates(paginationDto?: PaginationDto) {
+    const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const, search } = paginationDto || {};
+    const qb: SelectQueryBuilder<ChecklistTemplate> = this.templateRepository.createQueryBuilder('template')
+      .leftJoinAndSelect('template.standard', 'standard')
+      .leftJoinAndSelect('template.department', 'department');
+
+    applySearch(qb, search, ['template.name', 'template.description']);
+    if (sortBy) {
+      qb.orderBy(`template.${sortBy}`, sortOrder);
+    } else {
+      qb.orderBy('template.createdAt', 'DESC');
+    }
+    qb.skip((page - 1) * limit).take(Math.min(limit, 100));
+
+    const [data, total] = await qb.getManyAndCount();
+    return PaginatedResult.from(data, total, page, limit);
   }
 
   async findOneTemplate(id: string): Promise<ChecklistTemplate> {
     const template = await this.templateRepository.findOne({
       where: { id },
-      relations: ['standard', 'department', 'sections', 'sections.questions', 'sections.questions.clause'],
+      relations: {
+    standard: true,
+    department: true,
+    sections: {
+                                            questions: {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            clause: true
+                                            }
+    }
+},
       order: { sections: { sortOrder: 'ASC', questions: { sortOrder: 'ASC' } } },
     });
     if (!template) throw new NotFoundException('Checklist template not found');
     return template;
   }
 
-  async updateTemplate(id: string, dto: UpdateChecklistTemplateDto): Promise<ChecklistTemplate> {
+  async updateTemplate(id: string, dto: UpdateChecklistTemplateDto, userId?: string): Promise<ChecklistTemplate> {
     const template = await this.findOneTemplate(id);
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (template as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(template, dto);
     await this.templateRepository.save(template);
+
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'checklist_template',
+        entityId: id,
+        action: 'checklist_template.updated',
+        changes,
+        metadata: { name: template.name },
+        userId,
+      });
+    }
+
     return this.findOneTemplate(id);
   }
 
-  async removeTemplate(id: string): Promise<void> {
-    const template = await this.findOneTemplate(id);
-    for (const section of template.sections || []) {
-      await this.questionRepository.delete({ sectionId: section.id });
-    }
-    await this.sectionRepository.delete({ templateId: id });
-    await this.templateRepository.remove(template);
+  async removeTemplate(id: string, userId?: string): Promise<void> {
+    const template = await this.templateRepository.findOne({ where: { id } });
+    if (!template) throw new NotFoundException('Checklist template not found');
+    await this.templateRepository.update(id, { deletedAt: new Date(), deletedBy: userId });
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_template',
+      entityId: id,
+      action: 'checklist_template.deleted',
+      metadata: { name: template.name },
+      userId,
+    });
   }
 
-  async cloneTemplate(id: string, name: string): Promise<ChecklistTemplate> {
+  async cloneTemplate(id: string, name: string, userId?: string): Promise<ChecklistTemplate> {
     const original = await this.findOneTemplate(id);
     const clone = this.templateRepository.create({
       name,
@@ -136,84 +190,201 @@ export class ChecklistsService {
       }
     }
 
+    await this.auditTrailService.log({
+      entityType: 'checklist_template',
+      entityId: savedClone.id,
+      action: 'checklist_template.cloned',
+      metadata: { name, sourceTemplateId: id },
+      userId,
+    });
+
     return this.findOneTemplate(savedClone.id);
   }
 
-  async addSection(templateId: string, dto: Partial<ChecklistSection>): Promise<ChecklistSection> {
+  async addSection(templateId: string, dto: Partial<ChecklistSection>, userId?: string): Promise<ChecklistSection> {
     const template = await this.templateRepository.findOne({ where: { id: templateId } });
     if (!template) throw new NotFoundException('Template not found');
     const section = this.sectionRepository.create({ ...dto, templateId });
-    return this.sectionRepository.save(section);
+    const saved = await this.sectionRepository.save(section);
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_template',
+      entityId: templateId,
+      action: 'checklist_template.section.added',
+      changes: { title: saved.title },
+      metadata: { templateName: template.name },
+      userId,
+    });
+
+    return saved;
   }
 
-  async updateSection(sectionId: string, dto: Partial<ChecklistSection>): Promise<ChecklistSection> {
+  async updateSection(sectionId: string, dto: Partial<ChecklistSection>, userId?: string): Promise<ChecklistSection> {
     const section = await this.sectionRepository.findOne({ where: { id: sectionId } });
     if (!section) throw new NotFoundException('Section not found');
-    Object.assign(section, dto);
-    return this.sectionRepository.save(section);
-  }
-
-  async removeSection(sectionId: string): Promise<void> {
-    const section = await this.sectionRepository.findOne({ where: { id: sectionId }, relations: ['questions'] });
-    if (!section) throw new NotFoundException('Section not found');
-    if (section.questions?.length) {
-      await this.questionRepository.delete({ sectionId: section.id });
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (section as any)[key] !== value) {
+        changes[key] = value;
+      }
     }
-    await this.sectionRepository.remove(section);
+    Object.assign(section, dto);
+    const saved = await this.sectionRepository.save(section);
+
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'checklist_section',
+        entityId: sectionId,
+        action: 'checklist_section.updated',
+        changes,
+        metadata: { title: saved.title },
+        userId,
+      });
+    }
+
+    return saved;
   }
 
-  async addQuestion(sectionId: string, dto: Partial<ChecklistQuestion>): Promise<ChecklistQuestion> {
+  async removeSection(sectionId: string, userId?: string): Promise<void> {
+    const section = await this.sectionRepository.findOne({ where: { id: sectionId } });
+    if (!section) throw new NotFoundException('Section not found');
+    await this.sectionRepository.update(sectionId, { deletedAt: new Date(), deletedBy: userId });
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_section',
+      entityId: sectionId,
+      action: 'checklist_section.deleted',
+      metadata: { title: section.title },
+      userId,
+    });
+  }
+
+  async addQuestion(sectionId: string, dto: Partial<ChecklistQuestion>, userId?: string): Promise<ChecklistQuestion> {
     const section = await this.sectionRepository.findOne({ where: { id: sectionId } });
     if (!section) throw new NotFoundException('Section not found');
     const question = this.questionRepository.create({ ...dto, sectionId });
-    return this.questionRepository.save(question);
+    const saved = await this.questionRepository.save(question);
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_question',
+      entityId: saved.id,
+      action: 'checklist_question.created',
+      metadata: { questionText: saved.questionText, sectionId },
+      userId,
+    });
+
+    return saved;
   }
 
-  async updateQuestion(questionId: string, dto: Partial<ChecklistQuestion>): Promise<ChecklistQuestion> {
+  async updateQuestion(questionId: string, dto: Partial<ChecklistQuestion>, userId?: string): Promise<ChecklistQuestion> {
     const question = await this.questionRepository.findOne({ where: { id: questionId } });
     if (!question) throw new NotFoundException('Question not found');
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (question as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(question, dto);
-    return this.questionRepository.save(question);
+    const saved = await this.questionRepository.save(question);
+
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'checklist_question',
+        entityId: questionId,
+        action: 'checklist_question.updated',
+        changes,
+        metadata: { questionText: saved.questionText },
+        userId,
+      });
+    }
+
+    return saved;
   }
 
-  async removeQuestion(questionId: string): Promise<void> {
+  async removeQuestion(questionId: string, userId?: string): Promise<void> {
     const question = await this.questionRepository.findOne({ where: { id: questionId } });
     if (!question) throw new NotFoundException('Question not found');
-    await this.questionRepository.remove(question);
+    await this.questionRepository.update(questionId, { deletedAt: new Date(), deletedBy: userId });
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_question',
+      entityId: questionId,
+      action: 'checklist_question.deleted',
+      metadata: { questionText: question.questionText },
+      userId,
+    });
   }
 
-  async createResponse(dto: CreateChecklistResponseDto, userId: string): Promise<ChecklistResponse> {
+  async createResponse(dto: CreateChecklistResponseDto, userId?: string): Promise<ChecklistResponse> {
     const existing = await this.responseRepository.findOne({
       where: { auditId: dto.auditId, questionId: dto.questionId },
     });
-    if (existing) throw new NotFoundException('Response already exists for this question in the audit');
+    if (existing) throw new ConflictException('Response already exists for this question in the audit');
     const response = this.responseRepository.create({
       ...dto,
       auditorId: userId,
       responseDate: new Date(),
     });
-    return this.responseRepository.save(response);
+    const saved = await this.responseRepository.save(response);
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_response',
+      entityId: saved.id,
+      action: 'checklist_response.created',
+      metadata: { auditId: dto.auditId, questionId: dto.questionId, response: saved.response },
+      userId,
+    });
+
+    return saved;
   }
 
-  async updateResponse(responseId: string, dto: Partial<ChecklistResponse>): Promise<ChecklistResponse> {
+  async updateResponse(responseId: string, dto: Partial<ChecklistResponse>, userId?: string): Promise<ChecklistResponse> {
     const response = await this.responseRepository.findOne({
       where: { id: responseId },
-      relations: ['evidence'],
+      relations: {
+    evidence: true
+},
     });
     if (!response) throw new NotFoundException('Response not found');
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (response as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(response, dto);
-    return this.responseRepository.save(response);
+    const saved = await this.responseRepository.save(response);
+
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'checklist_response',
+        entityId: responseId,
+        action: 'checklist_response.updated',
+        changes,
+        userId,
+      });
+    }
+
+    return saved;
   }
 
   async getResponsesByAudit(auditId: string): Promise<ChecklistResponse[]> {
     return this.responseRepository.find({
       where: { auditId },
-      relations: ['question', 'question.section', 'auditor', 'auditee', 'evidence'],
+      relations: {
+    question: {
+                                            section: true
+    },
+    auditor: true,
+    auditee: true,
+    evidence: true
+},
       order: { responseDate: 'DESC' },
     });
   }
 
-  async submitBulkResponses(dtos: CreateChecklistResponseDto[], userId: string): Promise<ChecklistResponse[]> {
+  async submitBulkResponses(dtos: CreateChecklistResponseDto[], userId?: string): Promise<ChecklistResponse[]> {
     const results: ChecklistResponse[] = [];
     for (const dto of dtos) {
       const existing = await this.responseRepository.findOne({
@@ -231,10 +402,21 @@ export class ChecklistsService {
         results.push(await this.responseRepository.save(response));
       }
     }
+
+    if (results.length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'checklist_response',
+        entityId: `bulk_${results.length}`,
+        action: 'checklist_response.bulk_submitted',
+        metadata: { count: results.length, auditId: dtos[0]?.auditId },
+        userId,
+      });
+    }
+
     return results;
   }
 
-  async addEvidence(responseId: string, dto: AddEvidenceDto, userId: string): Promise<ChecklistEvidence> {
+  async addEvidence(responseId: string, dto: AddEvidenceDto, userId?: string): Promise<ChecklistEvidence> {
     const response = await this.responseRepository.findOne({ where: { id: responseId } });
     if (!response) throw new NotFoundException('Response not found');
     const evidence = this.evidenceRepository.create({
@@ -242,12 +424,30 @@ export class ChecklistsService {
       responseId,
       uploadedById: userId,
     });
-    return this.evidenceRepository.save(evidence);
+    const saved = await this.evidenceRepository.save(evidence);
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_evidence',
+      entityId: saved.id,
+      action: 'checklist_evidence.added',
+      metadata: { fileType: saved.fileType, responseId },
+      userId,
+    });
+
+    return saved;
   }
 
-  async removeEvidence(evidenceId: string): Promise<void> {
+  async removeEvidence(evidenceId: string, userId?: string): Promise<void> {
     const evidence = await this.evidenceRepository.findOne({ where: { id: evidenceId } });
     if (!evidence) throw new NotFoundException('Evidence not found');
-    await this.evidenceRepository.remove(evidence);
+    await this.evidenceRepository.update(evidenceId, { deletedAt: new Date(), deletedBy: userId });
+
+    await this.auditTrailService.log({
+      entityType: 'checklist_evidence',
+      entityId: evidenceId,
+      action: 'checklist_evidence.deleted',
+      metadata: { fileType: evidence.fileType },
+      userId,
+    });
   }
 }

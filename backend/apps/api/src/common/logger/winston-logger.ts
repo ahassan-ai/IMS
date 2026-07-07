@@ -1,13 +1,15 @@
 import { LoggerService, Injectable } from '@nestjs/common';
 import winston from 'winston';
+import { correlationIdStore } from './correlation-id.store';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-const devFormat = winston.format.printf(({ timestamp, level, message, context, stack, ...meta }) => {
+const devFormat = winston.format.printf(({ timestamp, level, message, context, stack, correlationId, ...meta }) => {
   const ctx = context ? `[${context}]` : '';
+  const cid = correlationId ? ` {${correlationId}}` : '';
   const stackTrace = stack ? `\n${stack}` : '';
   const extra = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
-  return `${timestamp} ${level.padEnd(7)} ${ctx} ${message}${extra}${stackTrace}`;
+  return `${timestamp} ${level.padEnd(7)} ${ctx}${cid} ${message}${extra}${stackTrace}`;
 });
 
 const logFormat = isProduction
@@ -45,23 +47,31 @@ export class WinstonLogger implements LoggerService {
   }
 
   log(message: string, ...optionalParams: unknown[]) {
-    this.logger.info(message, this.parseParams(optionalParams));
+    this.logger.info(message, this.withCorrelationId(this.parseParams(optionalParams)));
   }
 
   error(message: string, ...optionalParams: unknown[]) {
-    this.logger.error(message, this.parseParams(optionalParams));
+    this.logger.error(message, this.withCorrelationId(this.parseParams(optionalParams)));
   }
 
   warn(message: string, ...optionalParams: unknown[]) {
-    this.logger.warn(message, this.parseParams(optionalParams));
+    this.logger.warn(message, this.withCorrelationId(this.parseParams(optionalParams)));
   }
 
   debug(message: string, ...optionalParams: unknown[]) {
-    this.logger.debug(message, this.parseParams(optionalParams));
+    this.logger.debug(message, this.withCorrelationId(this.parseParams(optionalParams)));
   }
 
   verbose(message: string, ...optionalParams: unknown[]) {
-    this.logger.verbose(message, this.parseParams(optionalParams));
+    this.logger.verbose(message, this.withCorrelationId(this.parseParams(optionalParams)));
+  }
+
+  private withCorrelationId(meta: Record<string, unknown>): Record<string, unknown> {
+    const correlationId = correlationIdStore.getStore();
+    if (correlationId) {
+      return { ...meta, correlationId };
+    }
+    return meta;
   }
 
   private parseParams(params: unknown[]): Record<string, unknown> {

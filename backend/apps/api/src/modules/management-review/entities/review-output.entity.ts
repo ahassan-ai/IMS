@@ -7,7 +7,7 @@ export class ReviewOutput {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => ManagementReview, r => r.outputs)
+  @ManyToOne(() => ManagementReview, r => r.outputs, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'reviewId' })
   review: ManagementReview;
 

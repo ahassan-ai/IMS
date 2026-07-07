@@ -18,11 +18,11 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return super.canActivate(context);
   }
 
-  handleRequest(err: any, user: any) {
+  handleRequest<TUser = any>(err: any, user: any, info: any, context: any, status?: any): TUser {
     if (err || !user) {
       throw err || new UnauthorizedException();
     }
-    if (user.isActive === false) {
+    if (user?.isActive === false) {
       throw new UnauthorizedException('Account is inactive');
     }
     return user;

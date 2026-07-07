@@ -4,6 +4,9 @@ import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
 import { DepartmentsService } from './departments.service';
 import { Department } from './entities/department.entity';
+import { CreateDepartmentDto } from './dto/create-department.dto';
+import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 
 describe('DepartmentsService', () => {
   let service: DepartmentsService;
@@ -35,6 +38,8 @@ describe('DepartmentsService', () => {
     createdAt: new Date(),
   } as unknown as Department;
 
+  const auditTrailService = { log: jest.fn().mockResolvedValue(undefined) };
+
   beforeEach(async () => {
     const repoMock = {
       find: jest.fn(),
@@ -52,6 +57,7 @@ describe('DepartmentsService', () => {
       providers: [
         DepartmentsService,
         { provide: getRepositoryToken(Department), useValue: repoMock },
+        { provide: AuditTrailService, useValue: auditTrailService },
       ],
     }).compile();
 
@@ -68,12 +74,13 @@ describe('DepartmentsService', () => {
       const dto = { name: 'QA', code: 'QA' };
       repository.save.mockResolvedValue({ id: 'new-id', ...dto } as unknown as Department);
 
-      const result = await service.create(dto as any);
+      const result = await service.create(dto as unknown as CreateDepartmentDto, 'user-1');
 
       expect(result.name).toBe('QA');
       expect(result.code).toBe('QA');
       expect(repository.create).toHaveBeenCalledWith(dto);
       expect(repository.save).toHaveBeenCalled();
+      expect(auditTrailService.log).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'department', action: 'department.created', userId: 'user-1' }));
     });
   });
 
@@ -85,7 +92,11 @@ describe('DepartmentsService', () => {
 
       expect(result).toHaveLength(1);
       expect(repository.find).toHaveBeenCalledWith({
-        relations: ['parent', 'children', 'manager'],
+        relations: {
+    parent: true,
+    children: true,
+    manager: true
+},
         order: { name: 'ASC' },
       });
     });
@@ -100,7 +111,11 @@ describe('DepartmentsService', () => {
       expect(result.id).toBe('dept-1');
       expect(repository.findOne).toHaveBeenCalledWith({
         where: { id: 'dept-1' },
-        relations: ['parent', 'children', 'manager'],
+        relations: {
+    parent: true,
+    children: true,
+    manager: true
+},
       });
     });
 
@@ -116,24 +131,26 @@ describe('DepartmentsService', () => {
       repository.findOne.mockResolvedValue(mockDepartment);
       repository.save.mockResolvedValue({ ...mockDepartment, name: 'Updated QA' } as unknown as Department);
 
-      const result = await service.update('dept-1', { name: 'Updated QA' } as any);
+      const result = await service.update('dept-1', { name: 'Updated QA' } as unknown as UpdateDepartmentDto, 'user-1');
 
       expect(result.name).toBe('Updated QA');
       expect(repository.save).toHaveBeenCalled();
+      expect(auditTrailService.log).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'department', action: 'department.updated', userId: 'user-1' }));
     });
   });
 
   describe('remove', () => {
-    it('should remove a department and clear references', async () => {
+    it('should soft-delete a department and clear references', async () => {
       repository.findOne.mockResolvedValue(mockDepartment);
 
-      await service.remove('dept-1');
+      await service.remove('dept-1', 'user-1');
 
       expect(repository.update).toHaveBeenCalledWith(
         { parentId: 'dept-1' },
         { parentId: null },
       );
-      expect(repository.remove).toHaveBeenCalledWith(mockDepartment);
+      expect(repository.update).toHaveBeenCalledWith('dept-1', expect.objectContaining({ deletedAt: expect.any(Date), deletedBy: 'user-1' }));
+      expect(auditTrailService.log).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'department', entityId: 'dept-1', action: 'department.deleted' }));
     });
   });
 

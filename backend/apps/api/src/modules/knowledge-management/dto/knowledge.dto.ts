@@ -1,5 +1,6 @@
 import { IsString, IsOptional, IsUUID, IsIn, IsArray } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { PaginationDto } from '../../../common/dto/pagination.dto';
 
 export const ARTICLE_TYPES = ['lesson_learned', 'best_practice', 'knowledge_base'] as const;
 export const ARTICLE_STATUSES = ['draft', 'published', 'archived'] as const;
@@ -80,7 +81,7 @@ export class UpdateKnowledgeArticleDto {
   clause?: string;
 }
 
-export class KnowledgeArticleFilterDto {
+export class KnowledgeArticleFilterDto extends PaginationDto {
   @ApiPropertyOptional() @IsOptional() @IsString()
   type?: string;
 
@@ -89,7 +90,4 @@ export class KnowledgeArticleFilterDto {
 
   @ApiPropertyOptional() @IsOptional() @IsString()
   status?: string;
-
-  @ApiPropertyOptional() @IsOptional() @IsString()
-  search?: string;
 }

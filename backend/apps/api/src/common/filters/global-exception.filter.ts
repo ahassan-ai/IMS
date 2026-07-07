@@ -17,6 +17,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request & { correlationId?: string; requestId?: string }>();
 
+    if (response.headersSent) {
+      this.logger.warn('Headers already sent, skipping error response');
+      return;
+    }
+
     const status =
       exception instanceof HttpException
         ? exception.getStatus()

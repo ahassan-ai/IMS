@@ -1,9 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { Site } from '../../sites/entities/site.entity';
 import { Department } from '../../departments/entities/department.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('projects')
-export class Project {
+export class Project extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -17,8 +18,8 @@ export class Project {
   @JoinColumn({ name: 'siteId' })
   site: Site;
 
-  @Column({ type: 'uuid' })
-  siteId: string;
+  @Column({ type: 'uuid', nullable: true })
+  siteId: string | null;
 
   @ManyToOne(() => Department)
   @JoinColumn({ name: 'departmentId' })

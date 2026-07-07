@@ -5,6 +5,7 @@ import request from 'supertest';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { ResponseEnvelopeInterceptor } from '../../common/interceptors/response-envelope.interceptor';
 import { CorrelationIdMiddleware } from '../../common/middleware/correlation-id.middleware';
@@ -28,6 +29,8 @@ describe('UsersController (integration)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
+      .overrideGuard(PermissionsGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: jest.fn(() => true) })
       .compile();
@@ -95,7 +98,7 @@ describe('UsersController (integration)', () => {
 
   describe('DELETE /users/:id', () => {
     it('should delete a user', () => {
-      usersService.remove.mockResolvedValue({ deleted: true });
+      usersService.remove.mockResolvedValue(undefined);
 
       return request(app.getHttpServer())
         .delete('/users/1')

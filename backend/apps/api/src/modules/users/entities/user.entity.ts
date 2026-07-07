@@ -7,9 +7,10 @@ import { Audit } from '../../audits/entities/audit.entity';
 import { Finding } from '../../findings/entities/finding.entity';
 import { Ncr } from '../../ncrs/entities/ncr.entity';
 import { CapaRecord } from '../../capa/entities/capa-record.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('users')
-export class User {
+export class User extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -34,14 +35,14 @@ export class User {
   department: Department;
 
   @Column({ type: 'uuid', nullable: true })
-  departmentId: string;
+  departmentId: string | null;
 
   @ManyToOne(() => Site, { nullable: true })
   @JoinColumn({ name: 'siteId' })
   site: Site;
 
   @Column({ type: 'uuid', nullable: true })
-  siteId: string;
+  siteId: string | null;
 
   @Column({ nullable: true })
   phone: string;
@@ -81,6 +82,12 @@ export class User {
 
   @Column({ default: true })
   documentApprovals: boolean;
+
+  @Column({ type: 'varchar', nullable: true })
+  resetTokenHash: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  resetTokenExpiresAt: Date | null;
 
   @ManyToMany(() => Role)
   @JoinTable({ name: 'user_roles' })

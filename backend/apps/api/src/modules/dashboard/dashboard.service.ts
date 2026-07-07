@@ -1,12 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Between } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Audit } from '../audits/entities/audit.entity';
 import { Finding } from '../findings/entities/finding.entity';
 import { Ncr } from '../ncrs/entities/ncr.entity';
 import { CapaRecord } from '../capa/entities/capa-record.entity';
 import { CapaAction } from '../capa/entities/capa-action.entity';
-import { Risk } from '../risks/entities/risk.entity';
 
 @Injectable()
 export class DashboardService {
@@ -23,8 +22,6 @@ export class DashboardService {
     private capaRepository: Repository<CapaRecord>,
     @InjectRepository(CapaAction)
     private capaActionRepository: Repository<CapaAction>,
-    @InjectRepository(Risk)
-    private riskRepository: Repository<Risk>,
   ) {}
 
   async getKpis(): Promise<any> {
@@ -51,6 +48,8 @@ export class DashboardService {
       prevQuarterCounts,
       weekNcrByRisk,
       prevWeekNcrByRisk,
+      weekFindingCounts,
+      prevWeekFindingCounts,
       capaEffectivenessData,
       findingStatusCounts,
       ncrStatusCounts,
@@ -134,6 +133,18 @@ export class DashboardService {
         .where("n.createdAt BETWEEN :start AND :end", { start: twoWeeksAgo, end: weekAgo })
         .groupBy('n.riskLevel')
         .getRawMany(),
+      this.findingRepository
+        .createQueryBuilder('f')
+        .select('COUNT(f.id)', 'total')
+        .addSelect("COUNT(CASE WHEN f.status = 'closed' THEN 1 END)", 'closedCount')
+        .where("f.createdAt BETWEEN :start AND :end", { start: weekAgo, end: now })
+        .getRawOne(),
+      this.findingRepository
+        .createQueryBuilder('f')
+        .select('COUNT(f.id)', 'total')
+        .addSelect("COUNT(CASE WHEN f.status = 'closed' THEN 1 END)", 'closedCount')
+        .where("f.createdAt BETWEEN :start AND :end", { start: twoWeeksAgo, end: weekAgo })
+        .getRawOne(),
       this.capaRepository
         .createQueryBuilder('c')
         .select('COUNT(c.id)', 'total')
@@ -205,6 +216,9 @@ export class DashboardService {
     const totalAuditsWeek = Number(weekCounts?.audits || 0);
     const totalAuditsPrevWeek = Number(prevWeekCounts?.audits || 0);
 
+    const weekOpenFindings = Number(weekFindingCounts?.total || 0) - Number(weekFindingCounts?.closedCount || 0);
+    const prevWeekOpenFindings = Number(prevWeekFindingCounts?.total || 0) - Number(prevWeekFindingCounts?.closedCount || 0);
+
     const compRateQ = Number(quarterCounts?.total || 0) > 0
       ? Math.round((Number(quarterCounts?.completed || 0) / Number(quarterCounts?.total || 0)) * 100) : 0;
     const compRatePrevQ = Number(prevQuarterCounts?.total || 0) > 0
@@ -236,7 +250,7 @@ export class DashboardService {
       trends: {
         totalAudits: { current: totalAuditsWeek, previous: totalAuditsPrevWeek, ...calcTrend(totalAuditsWeek, totalAuditsPrevWeek), label: 'vs last week' },
         completedAudits: { current: Number(monthCounts?.audits || 0), previous: Number(prevMonthCounts?.audits || 0), ...calcTrend(Number(monthCounts?.audits || 0), Number(prevMonthCounts?.audits || 0)), label: 'vs last month' },
-        openFindings: { current: 0, previous: 0, change: 0, direction: 'up' as const, label: 'vs last week' },
+        openFindings: { current: weekOpenFindings, previous: prevWeekOpenFindings, ...calcTrend(weekOpenFindings, prevWeekOpenFindings), label: 'vs last week' },
         majorNcrs: { current: weekNcrMap['major'] || 0, previous: prevWeekNcrMap['major'] || 0, ...calcTrend(weekNcrMap['major'] || 0, prevWeekNcrMap['major'] || 0), label: 'vs last week' },
         minorNcrs: { current: weekNcrMap['minor'] || 0, previous: prevWeekNcrMap['minor'] || 0, ...calcTrend(weekNcrMap['minor'] || 0, prevWeekNcrMap['minor'] || 0), label: 'vs last week' },
         observations: { current: weekNcrMap['observation'] || 0, previous: prevWeekNcrMap['observation'] || 0, ...calcTrend(weekNcrMap['observation'] || 0, prevWeekNcrMap['observation'] || 0), label: 'vs last week' },
@@ -280,153 +294,13 @@ export class DashboardService {
   }
 
   async getFindingsSummary(): Promise<any> {
-    return this.findingRepository
+    const data = await this.findingRepository
       .createQueryBuilder('f')
       .select('f.severity', 'severity')
       .addSelect('COUNT(f.id)', 'count')
       .groupBy('f.severity')
       .getRawMany();
-  }
-
-  async getOverdueItems(): Promise<any> {
-    const now = new Date();
-    const [overdueAudits, overdueCapas, overdueCapaActions] = await Promise.all([
-      this.auditRepository.find({
-        where: [
-          { status: 'in_progress', endDate: Between(new Date('1900-01-01'), now) },
-          { status: 'overdue' },
-        ],
-        relations: ['department'],
-        order: { endDate: 'ASC' as const },
-      }),
-      this.capaRepository.find({
-        where: { status: 'in_progress', dueDate: Between(new Date('1900-01-01'), now) },
-        relations: ['ncr'],
-        order: { dueDate: 'ASC' as const },
-      }),
-      this.capaActionRepository.find({
-        where: { status: 'pending', dueDate: Between(new Date('1900-01-01'), now) },
-        order: { dueDate: 'ASC' as const },
-      }),
-    ]);
-    return {
-      audits: overdueAudits.map(a => ({
-        id: a.id, title: a.title, auditNumber: a.auditNumber,
-        dueDate: a.endDate, department: a.department?.name,
-      })),
-      capas: overdueCapas.map(c => ({
-        id: c.id, title: c.title, capaNumber: c.capaNumber, dueDate: c.dueDate,
-      })),
-      capaActions: overdueCapaActions.map(a => ({
-        id: a.id, description: a.description, dueDate: a.dueDate,
-      })),
-    };
-  }
-
-  async getRiskHeatmap(): Promise<any> {
-    const risks = await this.riskRepository
-      .createQueryBuilder('r')
-      .select('r.riskCategory', 'category')
-      .addSelect('r.riskLevel', 'level')
-      .addSelect('COUNT(r.id)', 'count')
-      .groupBy('r.riskCategory')
-      .addGroupBy('r.riskLevel')
-      .orderBy('r.riskCategory')
-      .getRawMany();
-
-    const categories = [...new Set(risks.map(r => r.category))];
-    const levels = ['very_low', 'low', 'medium', 'high', 'very_high', 'critical'];
-
-    const heatmap = categories.map(cat => {
-      const row: Record<string, any> = { category: cat };
-      for (const lvl of levels) {
-        const found = risks.find(r => r.category === cat && r.level === lvl);
-        row[lvl] = found ? Number(found.count) : 0;
-      }
-      return row;
-    });
-
-    const riskOverview = await this.riskRepository
-      .createQueryBuilder('r')
-      .select('COUNT(r.id)', 'total')
-      .addSelect("COUNT(CASE WHEN r.riskLevel IN ('high', 'very_high', 'critical') THEN 1 END)", 'highCount')
-      .addSelect("COUNT(CASE WHEN r.riskLevel IN ('medium') THEN 1 END)", 'mediumCount')
-      .addSelect("COUNT(CASE WHEN r.riskLevel IN ('low', 'very_low') THEN 1 END)", 'lowCount')
-      .addSelect("COUNT(CASE WHEN r.status = 'open' THEN 1 END)", 'openCount')
-      .addSelect("COUNT(CASE WHEN r.status = 'mitigated' THEN 1 END)", 'mitigatedCount')
-      .addSelect("COUNT(CASE WHEN r.status = 'closed' THEN 1 END)", 'closedCount')
-      .getRawOne();
-
-    return { heatmap, overview: riskOverview, categories, levels };
-  }
-
-  async getExecutiveSummary(): Promise<any> {
-    const year = new Date().getFullYear();
-    const now = new Date();
-
-    const [auditStats, findingStats, capaStats, riskStats, topRisks, monthlyTrend] = await Promise.all([
-      this.auditRepository
-        .createQueryBuilder('a')
-        .select('COUNT(a.id)', 'total')
-        .addSelect("COUNT(CASE WHEN a.status = 'completed' THEN 1 END)", 'completed')
-        .addSelect("COUNT(CASE WHEN a.status = 'planned' THEN 1 END)", 'planned')
-        .addSelect("COUNT(CASE WHEN a.status IN ('overdue', 'in_progress') AND a.endDate < :now THEN 1 END)", 'overdue')
-        .where('EXTRACT(YEAR FROM a.createdAt) = :year', { year, now })
-        .getRawOne(),
-      this.findingRepository
-        .createQueryBuilder('f')
-        .select('COUNT(f.id)', 'total')
-        .addSelect("COUNT(CASE WHEN f.status = 'closed' THEN 1 END)", 'closed')
-        .addSelect("COUNT(CASE WHEN f.severity IN ('major', 'critical') THEN 1 END)", 'majorCritical')
-        .where('EXTRACT(YEAR FROM f.createdAt) = :year', { year })
-        .getRawOne(),
-      this.capaRepository
-        .createQueryBuilder('c')
-        .select('COUNT(c.id)', 'total')
-        .addSelect("COUNT(CASE WHEN c.status IN ('effective', 'closed') AND c.effectivenessRating IN ('highly_effective', 'effective') THEN 1 END)", 'effective')
-        .addSelect("COUNT(CASE WHEN c.status IN ('in_progress', 'identified') AND c.dueDate < :now THEN 1 END)", 'overdue')
-        .where('EXTRACT(YEAR FROM c.createdAt) = :year', { year, now })
-        .getRawOne(),
-      this.riskRepository
-        .createQueryBuilder('r')
-        .select('COUNT(r.id)', 'total')
-        .addSelect("COUNT(CASE WHEN r.riskLevel IN ('high', 'very_high', 'critical') THEN 1 END)", 'highRisk')
-        .addSelect("COUNT(CASE WHEN r.status = 'closed' THEN 1 END)", 'closed')
-        .getRawOne(),
-      this.riskRepository
-        .createQueryBuilder('r')
-        .select('r.title', 'title')
-        .addSelect('r.riskLevel', 'level')
-        .addSelect('r.riskCategory', 'category')
-        .addSelect('r.status', 'status')
-        .where("r.riskLevel IN ('high', 'very_high', 'critical')")
-        .andWhere("r.status != 'closed'")
-        .orderBy("CASE r.riskLevel WHEN 'critical' THEN 0 WHEN 'very_high' THEN 1 WHEN 'high' THEN 2 END")
-        .take(10)
-        .getRawMany(),
-      this.auditRepository
-        .createQueryBuilder('a')
-        .select("EXTRACT(MONTH FROM a.createdAt)", 'month')
-        .addSelect('COUNT(a.id)', 'count')
-        .where('EXTRACT(YEAR FROM a.createdAt) = :year', { year })
-        .groupBy('month')
-        .orderBy('month')
-        .getRawMany(),
-    ]);
-
-    const yearProgress = auditStats?.total
-      ? Math.round((Number(auditStats.completed) / Number(auditStats.total)) * 100) : 0;
-
-    return {
-      auditStats,
-      findingStats,
-      capaStats,
-      riskStats,
-      topRisks,
-      monthlyTrend,
-      yearProgress,
-      year,
-    };
+    return data.map((d: Record<string, unknown>) => ({ severity: d.severity as string, count: Number(d.count) }));
   }
 
   async getDepartmentPerformance(): Promise<any> {
@@ -535,109 +409,6 @@ export class DashboardService {
       audits: auditMap.get(m) || 0,
       findings: findingMap.get(m) || 0,
       ncrs: ncrMap.get(m) || 0,
-    }));
-  }
-
-  async getClauseHeatmap(): Promise<any> {
-    const data = await this.findingRepository
-      .createQueryBuilder('finding')
-      .select('finding.departmentId', 'departmentId')
-      .addSelect('finding.clauseId', 'clauseId')
-      .addSelect('COUNT(finding.id)', 'findingCount')
-      .groupBy('finding.departmentId')
-      .addGroupBy('finding.clauseId')
-      .getRawMany();
-
-    const deptIds = [...new Set(data.map(d => d.departmentId).filter(Boolean))];
-    const clauseIds = [...new Set(data.map(d => d.clauseId).filter(Boolean))];
-
-    const [departments, clauses] = await Promise.all([
-      deptIds.length > 0
-        ? this.auditRepository.query(
-            `SELECT id, name FROM departments WHERE id IN (${deptIds.map((_, i) => `$${i + 1}`).join(',')})`,
-            deptIds,
-          )
-        : Promise.resolve([]),
-      clauseIds.length > 0
-        ? this.auditRepository.query(
-            `SELECT id, "clauseNumber", title FROM iso_clauses WHERE id IN (${clauseIds.map((_, i) => `$${i + 1}`).join(',')})`,
-            clauseIds,
-          )
-        : Promise.resolve([]),
-    ]);
-
-    const deptMap = new Map<string, string>(departments.map((d: any) => [d.id, d.name] as [string, string]));
-    const clauseMap = new Map<string, string>(clauses.map((c: any) => [c.id, `${c.clauseNumber} - ${c.title}`] as [string, string]));
-
-    const grouped = new Map<string, { clause: string; departments: Map<string, { department: string; compliance: number }> }>();
-    for (const d of data) {
-      const clauseName = clauseMap.get(d.clauseId) || 'Unknown';
-      const deptName = deptMap.get(d.departmentId) || 'Unknown';
-      if (!grouped.has(d.clauseId)) {
-        grouped.set(d.clauseId, { clause: clauseName, departments: new Map() });
-      }
-      const group = grouped.get(d.clauseId)!;
-      group.departments.set(d.departmentId, {
-        department: deptName,
-        compliance: Math.max(0, 100 - Number(d.findingCount) * 5),
-      });
-    }
-    return Array.from(grouped.values()).map(g => ({
-      clause: g.clause,
-      departments: Array.from(g.departments.values()),
-    }));
-  }
-
-  async getCalendar(from?: string, to?: string): Promise<any> {
-    const start = from ? new Date(from) : new Date();
-    const end = to ? new Date(to) : new Date(new Date().getFullYear(), 11, 31);
-    const now = new Date();
-
-    const [scheduled, overdue] = await Promise.all([
-      this.auditRepository.find({
-        where: [
-          { startDate: Between(start, end), status: 'draft' },
-          { startDate: Between(start, end), status: 'planned' },
-          { startDate: Between(start, end), status: 'scheduled' },
-          { startDate: Between(start, end), status: 'in_progress' },
-        ],
-        relations: ['department', 'leadAuditor', 'site'],
-        order: { startDate: 'ASC' as const },
-      }),
-      this.auditRepository.find({
-        where: [
-          { status: 'overdue' },
-          { status: 'in_progress', endDate: Between(new Date('1900-01-01'), now) },
-        ],
-        relations: ['department', 'leadAuditor', 'site'],
-        order: { endDate: 'ASC' as const },
-      }),
-    ]);
-
-    const seen = new Set<string>();
-    const all = [...overdue, ...scheduled];
-    const unique = all.filter(a => {
-      if (seen.has(a.id)) return false;
-      seen.add(a.id);
-      return true;
-    });
-
-    return unique.map(a => ({
-      id: a.id,
-      title: a.title,
-      auditNumber: a.auditNumber,
-      type: a.auditType,
-      start: a.scheduledStart || a.startDate,
-      end: a.scheduledEnd || a.endDate,
-      status: a.status,
-      department: a.department?.name || null,
-      departmentId: a.departmentId,
-      leadAuditor: a.leadAuditor
-        ? `${a.leadAuditor.firstName} ${a.leadAuditor.lastName}`
-        : null,
-      leadAuditorId: a.leadAuditorId,
-      site: a.site?.name || null,
-      isOverdue: a.status === 'overdue' || (a.status === 'in_progress' && a.endDate && a.endDate < now),
     }));
   }
 }

@@ -7,7 +7,7 @@ export class RiskEscalation {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Risk, r => r.escalations)
+  @ManyToOne(() => Risk, r => r.escalations, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'riskId' })
   risk: Risk;
 

@@ -4,20 +4,21 @@ import { User } from '../../users/entities/user.entity';
 import { CapaAction } from './capa-action.entity';
 import { CapaEffectivenessEvaluation } from './capa-effectiveness.entity';
 import { DigitalSignature } from '../../digital-signatures/entities/digital-signature.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('capa_records')
 @Index(['status'])
 @Index(['ncrId'])
 @Index(['capaNumber'])
 @Index(['createdAt'])
-export class CapaRecord {
+export class CapaRecord extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ unique: true })
   capaNumber: string;
 
-  @OneToOne(() => Ncr, n => n.capa)
+  @OneToOne(() => Ncr, n => n.capa, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'ncrId' })
   ncr: Ncr;
 

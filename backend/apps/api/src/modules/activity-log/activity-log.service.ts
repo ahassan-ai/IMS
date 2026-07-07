@@ -3,12 +3,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Between, FindOptionsWhere } from 'typeorm';
 import { ActivityLog } from './entities/activity-log.entity';
 import { ActivityLogFilterDto } from './dto/activity-log.dto';
+import { PaginatedResult, PaginationMode } from '../../common/dto/pagination.dto';
+import { PaginationService } from '../../common/utils/pagination.service';
 
 @Injectable()
 export class ActivityLogService {
   constructor(
     @InjectRepository(ActivityLog)
     private activityLogRepository: Repository<ActivityLog>,
+    private paginationService: PaginationService,
   ) {}
 
   async create(data: Partial<ActivityLog>): Promise<ActivityLog> {
@@ -16,9 +19,7 @@ export class ActivityLogService {
     return this.activityLogRepository.save(log);
   }
 
-  async findAll(
-    filter: ActivityLogFilterDto,
-  ): Promise<{ data: ActivityLog[]; total: number; page: number; limit: number; totalPages: number }> {
+  async findAll(filter: ActivityLogFilterDto): Promise<PaginatedResult<ActivityLog>> {
     const where: FindOptionsWhere<ActivityLog> = {};
 
     if (filter.entityType) where.entityType = filter.entityType;
@@ -29,21 +30,12 @@ export class ActivityLogService {
       where.createdAt = Between(new Date(filter.startDate), new Date(filter.endDate));
     }
 
-    const [data, total] = await this.activityLogRepository.findAndCount({
-      where,
-      relations: ['user'],
-      order: { createdAt: 'DESC' },
-      skip: ((filter.page || 1) - 1) * (filter.limit || 10),
-      take: filter.limit || 10,
-    });
+    const paginateFilter = { ...filter, mode: filter.mode || PaginationMode.CURSOR };
 
-    return {
-      data,
-      total,
-      page: filter.page || 1,
-      limit: filter.limit || 10,
-      totalPages: Math.ceil(total / (filter.limit || 10)),
-    };
+    return this.paginationService.paginate(this.activityLogRepository, paginateFilter, {
+      where,
+      relations: { user: true },
+    });
   }
 
   async findByEntity(
@@ -52,7 +44,9 @@ export class ActivityLogService {
   ): Promise<ActivityLog[]> {
     return this.activityLogRepository.find({
       where: { entityType, entityId },
-      relations: ['user'],
+      relations: {
+    user: true
+},
       order: { createdAt: 'DESC' },
     });
   }

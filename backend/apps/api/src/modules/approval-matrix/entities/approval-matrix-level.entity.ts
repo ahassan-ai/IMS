@@ -1,9 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { ApprovalMatrix } from './approval-matrix.entity';
 import { ApprovalMatrixApprover } from './approval-matrix-approver.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('approval_matrix_levels')
-export class ApprovalMatrixLevel {
+export class ApprovalMatrixLevel extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -24,7 +25,7 @@ export class ApprovalMatrixLevel {
   approvalType: string;
 
   @Column({ type: 'jsonb', nullable: true })
-  config: Record<string, any>;
+  config: Record<string, unknown>;
 
   @OneToMany(() => ApprovalMatrixApprover, (a) => a.level, { cascade: true })
   approvers: ApprovalMatrixApprover[];

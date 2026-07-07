@@ -6,9 +6,10 @@ import { ApprovalMatrix } from './entities/approval-matrix.entity';
 import { ApprovalMatrixLevel } from './entities/approval-matrix-level.entity';
 import { ApprovalMatrixApprover } from './entities/approval-matrix-approver.entity';
 import { ApprovalMatrixRule } from './entities/approval-matrix-rule.entity';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ApprovalMatrix, ApprovalMatrixLevel, ApprovalMatrixApprover, ApprovalMatrixRule])],
+  imports: [TypeOrmModule.forFeature([ApprovalMatrix, ApprovalMatrixLevel, ApprovalMatrixApprover, ApprovalMatrixRule]), AuditTrailModule],
   controllers: [ApprovalMatrixController],
   providers: [ApprovalMatrixService],
   exports: [ApprovalMatrixService],

@@ -1,5 +1,11 @@
-import { IsString, IsOptional, IsUUID, IsInt, IsArray, IsObject, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsUUID, IsInt, IsArray, IsObject, IsIn, IsEnum, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export enum SortOrder {
+  ASC = 'ASC',
+  DESC = 'DESC',
+}
 
 export class CreateApprovalMatrixDto {
   @ApiProperty()
@@ -18,7 +24,7 @@ export class CreateApprovalMatrixDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 }
 
 export class UpdateApprovalMatrixDto {
@@ -46,7 +52,23 @@ export class UpdateApprovalMatrixDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
+}
+
+export class CreateApproverDto {
+  @ApiProperty()
+  @IsString()
+  @IsIn(['role', 'user'])
+  approverType: string;
+
+  @ApiProperty()
+  @IsString()
+  approverId: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  order?: number;
 }
 
 export class CreateApprovalMatrixLevelDto {
@@ -56,6 +78,7 @@ export class CreateApprovalMatrixLevelDto {
 
   @ApiProperty()
   @IsInt()
+  @Min(1)
   level: number;
 
   @ApiProperty()
@@ -71,11 +94,13 @@ export class CreateApprovalMatrixLevelDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: [CreateApproverDto] })
   @IsOptional()
   @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateApproverDto)
   approvers?: CreateApproverDto[];
 }
 
@@ -99,23 +124,7 @@ export class UpdateApprovalMatrixLevelDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()
-  config?: Record<string, any>;
-}
-
-export class CreateApproverDto {
-  @ApiProperty()
-  @IsString()
-  @IsIn(['role', 'user'])
-  approverType: string;
-
-  @ApiProperty()
-  @IsString()
-  approverId: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsInt()
-  order?: number;
+  config?: Record<string, unknown>;
 }
 
 export class CreateApprovalMatrixRuleDto {
@@ -175,6 +184,35 @@ export class ApprovalMatrixFilterDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  limit?: number = 10;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiPropertyOptional({ enum: SortOrder, default: SortOrder.DESC })
+  @IsOptional()
+  @IsEnum(SortOrder)
+  sortOrder?: SortOrder = SortOrder.DESC;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  search?: string;
 }
 
 export class ResolveApprovalMatrixDto {
@@ -184,5 +222,5 @@ export class ResolveApprovalMatrixDto {
 
   @ApiProperty()
   @IsObject()
-  context: Record<string, any>;
+  context: Record<string, unknown>;
 }

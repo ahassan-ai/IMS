@@ -2,9 +2,10 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 import { IsoStandard } from '../../iso-standards/entities/iso-standard.entity';
 import { Department } from '../../departments/entities/department.entity';
 import { ChecklistSection } from './checklist-section.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('checklist_templates')
-export class ChecklistTemplate {
+export class ChecklistTemplate extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -34,7 +35,7 @@ export class ChecklistTemplate {
   @Column({ default: true })
   isActive: boolean;
 
-  @OneToMany(() => ChecklistSection, s => s.template)
+  @OneToMany(() => ChecklistSection, s => s.template, { cascade: true })
   sections: ChecklistSection[];
 
   @CreateDateColumn()

@@ -1,6 +1,7 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
+import { correlationIdStore } from '../logger/correlation-id.store';
 
 @Injectable()
 export class CorrelationIdMiddleware implements NestMiddleware {
@@ -8,8 +9,8 @@ export class CorrelationIdMiddleware implements NestMiddleware {
 
   use(req: Request, res: Response, next: NextFunction): void {
     const correlationId = (req.get(this.HEADER) || uuidv4()).slice(0, 64);
-    (req as any).correlationId = correlationId;
+    req.correlationId = correlationId;
     res.setHeader(this.HEADER, correlationId);
-    next();
+    correlationIdStore.run(correlationId, () => next());
   }
 }

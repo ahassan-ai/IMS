@@ -73,7 +73,7 @@ export class MailService {
         html,
       });
       this.logger.log(`Email sent to ${to}: ${subject}`);
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(`Failed to send email to ${to}: ${error.message}`);
       throw error;
     }

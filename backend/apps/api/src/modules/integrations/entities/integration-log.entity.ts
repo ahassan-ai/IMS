@@ -20,10 +20,10 @@ export class IntegrationLog {
   endpoint: string;
 
   @Column({ type: 'json', nullable: true })
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
 
   @Column({ type: 'json', nullable: true })
-  response: Record<string, any>;
+  response: Record<string, unknown>;
 
   @Column()
   status: string;

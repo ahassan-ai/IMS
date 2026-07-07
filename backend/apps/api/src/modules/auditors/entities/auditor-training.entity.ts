@@ -6,7 +6,7 @@ export class AuditorTrainingRecord {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Auditor, a => a.trainingRecords)
+  @ManyToOne(() => Auditor, a => a.trainingRecords, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditorId' })
   auditor: Auditor;
 

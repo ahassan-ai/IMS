@@ -5,6 +5,8 @@ import { MailService } from './mail.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { Permissions } from '../../common/decorators/permissions.decorator';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 
 export class TestMailDto {
   @IsEmail()
@@ -32,13 +34,14 @@ export class SendMailDto {
 
 @ApiTags('Mail')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Roles('admin')
 @Controller('mail')
 export class MailController {
   constructor(private mailService: MailService) {}
 
   @Get('config')
+  @Permissions('settings', 'read')
   @ApiOperation({ summary: 'Get mail configuration' })
   @ApiResponse({ status: 200, description: 'Mail configuration retrieved' })
   async getConfig() {
@@ -46,6 +49,7 @@ export class MailController {
   }
 
   @Post('configure')
+  @Permissions('settings', 'write')
   @ApiOperation({ summary: 'Configure mail service' })
   @ApiResponse({ status: 200, description: 'Mail service configured' })
   async configure() {
@@ -53,6 +57,7 @@ export class MailController {
   }
 
   @Post('test')
+  @Permissions('settings', 'write')
   @ApiOperation({ summary: 'Send test email' })
   @ApiResponse({ status: 200, description: 'Test email sent' })
   async test(@Body() dto: TestMailDto) {
@@ -65,6 +70,7 @@ export class MailController {
   }
 
   @Post('send')
+  @Permissions('settings', 'write')
   @ApiOperation({ summary: 'Send an email' })
   @ApiResponse({ status: 200, description: 'Email sent' })
   async send(@Body() dto: SendMailDto) {

@@ -4,8 +4,6 @@ import { Repository } from 'typeorm';
 import { WorkflowDefinition } from './entities/workflow-definition.entity';
 import { WorkflowStage } from './entities/workflow-stage.entity';
 import { WorkflowTransition } from './entities/workflow-transition.entity';
-import { WorkflowInstance } from './entities/workflow-instance.entity';
-import { WorkflowHistory } from './entities/workflow-history.entity';
 import {
   CreateWorkflowDefinitionDto,
   UpdateWorkflowDefinitionDto,
@@ -13,10 +11,9 @@ import {
   UpdateWorkflowStageDto,
   CreateWorkflowTransitionDto,
   UpdateWorkflowTransitionDto,
-  StartWorkflowInstanceDto,
-  ExecuteTransitionDto,
   SaveWorkflowDto,
 } from './dto/workflow-designer.dto';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 
 @Injectable()
 export class WorkflowDesignerService {
@@ -27,25 +24,32 @@ export class WorkflowDesignerService {
     private stageRepository: Repository<WorkflowStage>,
     @InjectRepository(WorkflowTransition)
     private transitionRepository: Repository<WorkflowTransition>,
-    @InjectRepository(WorkflowInstance)
-    private instanceRepository: Repository<WorkflowInstance>,
-    @InjectRepository(WorkflowHistory)
-    private historyRepository: Repository<WorkflowHistory>,
+    private auditTrailService: AuditTrailService,
   ) {}
 
-  // Workflow Definitions
-  async createDefinition(dto: CreateWorkflowDefinitionDto): Promise<WorkflowDefinition> {
+  async createDefinition(dto: CreateWorkflowDefinitionDto, userId?: string): Promise<WorkflowDefinition> {
     const def = this.workflowDefRepository.create(dto);
-    return this.workflowDefRepository.save(def);
+    const saved = await this.workflowDefRepository.save(def);
+    await this.auditTrailService.log({
+      entityType: 'workflow_definition',
+      entityId: saved.id,
+      action: 'workflow.definition.created',
+      metadata: { name: saved.name, entityType: saved.entityType },
+      userId,
+    });
+    return saved;
   }
 
   async findAllDefinitions(filter?: { entityType?: string; status?: string }): Promise<WorkflowDefinition[]> {
-    const where: any = {};
+    const where: { entityType?: string; status?: string } = {};
     if (filter?.entityType) where.entityType = filter.entityType;
     if (filter?.status) where.status = filter.status;
     return this.workflowDefRepository.find({
       where,
-      relations: ['stages', 'transitions'],
+      relations: {
+    stages: true,
+    transitions: true
+},
       order: { updatedAt: 'DESC' },
     });
   }
@@ -53,24 +57,51 @@ export class WorkflowDesignerService {
   async findDefinitionById(id: string): Promise<WorkflowDefinition> {
     const def = await this.workflowDefRepository.findOne({
       where: { id },
-      relations: ['stages', 'transitions'],
+      relations: {
+    stages: true,
+    transitions: true
+},
     });
     if (!def) throw new NotFoundException(`Workflow definition ${id} not found`);
     return def;
   }
 
-  async updateDefinition(id: string, dto: UpdateWorkflowDefinitionDto): Promise<WorkflowDefinition> {
+  async updateDefinition(id: string, dto: UpdateWorkflowDefinitionDto, userId?: string): Promise<WorkflowDefinition> {
     const def = await this.findDefinitionById(id);
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (def as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(def, dto);
-    return this.workflowDefRepository.save(def);
+    const saved = await this.workflowDefRepository.save(def);
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'workflow_definition',
+        entityId: id,
+        action: 'workflow.definition.updated',
+        changes,
+        metadata: { name: saved.name },
+        userId,
+      });
+    }
+    return saved;
   }
 
-  async removeDefinition(id: string): Promise<void> {
+  async removeDefinition(id: string, userId?: string): Promise<void> {
     const def = await this.findDefinitionById(id);
-    await this.workflowDefRepository.remove(def);
+    await this.workflowDefRepository.update(id, { deletedAt: new Date(), deletedBy: userId });
+    await this.auditTrailService.log({
+      entityType: 'workflow_definition',
+      entityId: id,
+      action: 'workflow.definition.deleted',
+      metadata: { name: def.name },
+      userId,
+    });
   }
 
-  async publishDefinition(id: string): Promise<WorkflowDefinition> {
+  async publishDefinition(id: string, userId?: string): Promise<WorkflowDefinition> {
     const def = await this.findDefinitionById(id);
     if (def.stages.length < 2) {
       throw new BadRequestException('Workflow must have at least 2 stages');
@@ -82,291 +113,173 @@ export class WorkflowDesignerService {
     }
     def.status = 'active';
     def.version += 1;
-    return this.workflowDefRepository.save(def);
+    const saved = await this.workflowDefRepository.save(def);
+    await this.auditTrailService.log({
+      entityType: 'workflow_definition',
+      entityId: id,
+      action: 'workflow.definition.published',
+      metadata: { name: saved.name, version: saved.version },
+      userId,
+    });
+    return saved;
   }
 
-  // Stages
-  async createStage(dto: CreateWorkflowStageDto): Promise<WorkflowStage> {
+  async createStage(dto: CreateWorkflowStageDto, userId?: string): Promise<WorkflowStage> {
     await this.findDefinitionById(dto.workflowDefinitionId);
     const stage = this.stageRepository.create(dto);
-    return this.stageRepository.save(stage);
+    const saved = await this.stageRepository.save(stage);
+    await this.auditTrailService.log({
+      entityType: 'workflow_stage',
+      entityId: saved.id,
+      action: 'workflow.stage.created',
+      metadata: { name: saved.name, workflowDefinitionId: saved.workflowDefinitionId },
+      userId,
+    });
+    return saved;
   }
 
-  async updateStage(id: string, dto: UpdateWorkflowStageDto): Promise<WorkflowStage> {
+  async updateStage(id: string, dto: UpdateWorkflowStageDto, userId?: string): Promise<WorkflowStage> {
     const stage = await this.stageRepository.findOne({ where: { id } });
     if (!stage) throw new NotFoundException(`Stage ${id} not found`);
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (stage as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(stage, dto);
-    return this.stageRepository.save(stage);
+    const saved = await this.stageRepository.save(stage);
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'workflow_stage',
+        entityId: id,
+        action: 'workflow.stage.updated',
+        changes,
+        metadata: { name: saved.name },
+        userId,
+      });
+    }
+    return saved;
   }
 
-  async removeStage(id: string): Promise<void> {
+  async removeStage(id: string, userId?: string): Promise<void> {
     const stage = await this.stageRepository.findOne({ where: { id } });
     if (!stage) throw new NotFoundException(`Stage ${id} not found`);
-    await this.stageRepository.remove(stage);
+    await this.stageRepository.update(id, { deletedAt: new Date(), deletedBy: userId });
+    await this.auditTrailService.log({
+      entityType: 'workflow_stage',
+      entityId: id,
+      action: 'workflow.stage.deleted',
+      metadata: { name: stage.name },
+      userId,
+    });
   }
 
-  // Transitions
-  async createTransition(dto: CreateWorkflowTransitionDto): Promise<WorkflowTransition> {
+  async createTransition(dto: CreateWorkflowTransitionDto, userId?: string): Promise<WorkflowTransition> {
     await this.findDefinitionById(dto.workflowDefinitionId);
     const transition = this.transitionRepository.create(dto);
-    return this.transitionRepository.save(transition);
+    const saved = await this.transitionRepository.save(transition);
+    await this.auditTrailService.log({
+      entityType: 'workflow_transition',
+      entityId: saved.id,
+      action: 'workflow.transition.created',
+      metadata: { name: saved.name, workflowDefinitionId: saved.workflowDefinitionId },
+      userId,
+    });
+    return saved;
   }
 
-  async updateTransition(id: string, dto: UpdateWorkflowTransitionDto): Promise<WorkflowTransition> {
+  async updateTransition(id: string, dto: UpdateWorkflowTransitionDto, userId?: string): Promise<WorkflowTransition> {
     const transition = await this.transitionRepository.findOne({ where: { id } });
     if (!transition) throw new NotFoundException(`Transition ${id} not found`);
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (transition as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(transition, dto);
-    return this.transitionRepository.save(transition);
+    const saved = await this.transitionRepository.save(transition);
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'workflow_transition',
+        entityId: id,
+        action: 'workflow.transition.updated',
+        changes,
+        metadata: { name: saved.name },
+        userId,
+      });
+    }
+    return saved;
   }
 
-  async removeTransition(id: string): Promise<void> {
+  async removeTransition(id: string, userId?: string): Promise<void> {
     const transition = await this.transitionRepository.findOne({ where: { id } });
     if (!transition) throw new NotFoundException(`Transition ${id} not found`);
-    await this.transitionRepository.remove(transition);
+    await this.transitionRepository.update(id, { deletedAt: new Date(), deletedBy: userId });
+    await this.auditTrailService.log({
+      entityType: 'workflow_transition',
+      entityId: id,
+      action: 'workflow.transition.deleted',
+      metadata: { name: transition.name },
+      userId,
+    });
   }
 
-  // Save full workflow (canvas)
-  async saveWorkflow(dto: SaveWorkflowDto): Promise<WorkflowDefinition> {
-    const defId = dto.definition.id;
+  async saveWorkflow(dto: SaveWorkflowDto, userId?: string): Promise<WorkflowDefinition> {
+    const defId = dto.definition.id as string;
     const def = await this.findDefinitionById(defId);
 
-    // Update definition config
     if (dto.definition.config) {
-      def.config = dto.definition.config;
+      def.config = dto.definition.config as Record<string, unknown>;
       await this.workflowDefRepository.save(def);
     }
 
-    // Get existing stages and transitions
-    const existingStages = await this.stageRepository.find({ where: { workflowDefinitionId: defId } });
-    const existingTransitions = await this.transitionRepository.find({ where: { workflowDefinitionId: defId } });
+    const existingStages = await this.stageRepository.find({ where: { workflowDefinitionId: defId } as any });
+    const existingTransitions = await this.transitionRepository.find({ where: { workflowDefinitionId: defId } as any });
 
-    const incomingStageIds = new Set(dto.stages.map((s: any) => s.id).filter(Boolean));
-    const incomingTransitionIds = new Set(dto.transitions.map((t: any) => t.id).filter(Boolean));
+    const incomingStageIds = new Set(dto.stages.map((s) => s.id).filter((x): x is string => !!x));
+    const incomingTransitionIds = new Set(dto.transitions.map((t) => t.id).filter((x): x is string => !!x));
 
-    // Remove deleted stages and transitions
     for (const stage of existingStages) {
       if (!incomingStageIds.has(stage.id)) {
-        await this.stageRepository.remove(stage);
+        await this.stageRepository.update(stage.id, { deletedAt: new Date(), deletedBy: userId });
       }
     }
     for (const transition of existingTransitions) {
       if (!incomingTransitionIds.has(transition.id)) {
-        await this.transitionRepository.remove(transition);
+        await this.transitionRepository.update(transition.id, { deletedAt: new Date(), deletedBy: userId });
       }
     }
 
-    // Upsert stages
-    for (const stageDto of dto.stages) {
-      if (stageDto.id && incomingStageIds.has(stageDto.id)) {
-        await this.stageRepository.update(stageDto.id, stageDto);
+    for (const raw of dto.stages) {
+      const stageDto = raw as Record<string, unknown>;
+      const stageId = stageDto.id as string | undefined;
+      if (stageId && incomingStageIds.has(stageId)) {
+        await this.stageRepository.update(stageId, stageDto as any);
       } else {
-        await this.stageRepository.save(this.stageRepository.create({ ...stageDto, workflowDefinitionId: defId }));
+        await this.stageRepository.save(this.stageRepository.create({ ...stageDto, workflowDefinitionId: defId } as any));
       }
     }
 
-    // Upsert transitions
-    for (const transitionDto of dto.transitions) {
-      if (transitionDto.id && incomingTransitionIds.has(transitionDto.id)) {
-        await this.transitionRepository.update(transitionDto.id, transitionDto);
+    for (const raw of dto.transitions) {
+      const transitionDto = raw as Record<string, unknown>;
+      const transId = transitionDto.id as string | undefined;
+      if (transId && incomingTransitionIds.has(transId)) {
+        await this.transitionRepository.update(transId, transitionDto as any);
       } else {
-        await this.transitionRepository.save(this.transitionRepository.create({ ...transitionDto, workflowDefinitionId: defId }));
+        await this.transitionRepository.save(this.transitionRepository.create({ ...transitionDto, workflowDefinitionId: defId } as any));
       }
     }
 
-    return this.findDefinitionById(defId);
-  }
-
-  // Workflow Instances
-  async startInstance(dto: StartWorkflowInstanceDto): Promise<WorkflowInstance> {
-    const def = await this.findDefinitionById(dto.workflowDefinitionId);
-    if (def.status !== 'active') {
-      throw new BadRequestException('Workflow definition is not active');
-    }
-
-    const startStage = def.stages.find((s) => s.type === 'start');
-    if (!startStage) {
-      throw new BadRequestException('No start stage found');
-    }
-
-    const existing = await this.instanceRepository.findOne({
-      where: { entityType: dto.entityType, entityId: dto.entityId, status: 'active' },
+    const result = await this.findDefinitionById(defId);
+    await this.auditTrailService.log({
+      entityType: 'workflow_definition',
+      entityId: defId,
+      action: 'workflow.save',
+      metadata: { name: result.name, stageCount: result.stages.length, transitionCount: result.transitions.length },
+      userId,
     });
-    if (existing) {
-      throw new BadRequestException('An active workflow instance already exists for this entity');
-    }
-
-    const instance = this.instanceRepository.create({
-      workflowDefinitionId: dto.workflowDefinitionId,
-      entityType: dto.entityType,
-      entityId: dto.entityId,
-      currentStageId: startStage.id,
-      context: dto.context || {},
-    });
-
-    const saved = await this.instanceRepository.save(instance);
-
-    await this.historyRepository.save({
-      workflowInstanceId: saved.id,
-      toStageId: startStage.id,
-      action: 'started',
-      comment: 'Workflow instance started',
-      userId: dto.context?.startedBy,
-      metadata: dto.context,
-    } as any);
-
-    return this.instanceRepository.findOne({
-      where: { id: saved.id },
-      relations: ['workflowDefinition', 'currentStage', 'history'],
-    }) as Promise<WorkflowInstance>;
-  }
-
-  async findInstanceById(id: string): Promise<WorkflowInstance> {
-    const instance = await this.instanceRepository.findOne({
-      where: { id },
-      relations: ['workflowDefinition', 'workflowDefinition.stages', 'workflowDefinition.transitions', 'currentStage', 'history'],
-    });
-    if (!instance) throw new NotFoundException(`Workflow instance ${id} not found`);
-    return instance;
-  }
-
-  async findInstancesByEntity(entityType: string, entityId: string): Promise<WorkflowInstance[]> {
-    return this.instanceRepository.find({
-      where: { entityType, entityId },
-      relations: ['workflowDefinition', 'currentStage', 'history'],
-      order: { createdAt: 'DESC' },
-    });
-  }
-
-  async findAllInstances(filter?: { status?: string; entityType?: string }): Promise<WorkflowInstance[]> {
-    const where: any = {};
-    if (filter?.status) where.status = filter.status;
-    if (filter?.entityType) where.entityType = filter.entityType;
-    return this.instanceRepository.find({
-      where,
-      relations: ['workflowDefinition', 'currentStage'],
-      order: { createdAt: 'DESC' },
-    });
-  }
-
-  async executeTransition(id: string, dto: ExecuteTransitionDto): Promise<WorkflowInstance> {
-    const instance = await this.findInstanceById(id);
-    if (instance.status !== 'active') {
-      throw new BadRequestException('Workflow instance is not active');
-    }
-
-    const transition = await this.transitionRepository.findOne({
-      where: { id: dto.transitionId },
-      relations: ['fromStage', 'toStage'],
-    });
-    if (!transition) throw new NotFoundException(`Transition ${dto.transitionId} not found`);
-
-    if (transition.fromStageId !== instance.currentStageId) {
-      throw new BadRequestException('Invalid transition for current stage');
-    }
-
-    // Evaluate conditional routing
-    if (transition.conditionExpression || transition.conditionConfig) {
-      const passes = await this.evaluateCondition(transition, instance);
-      if (!passes) {
-        throw new BadRequestException('Transition condition not met');
-      }
-    }
-
-    const fromStageId = instance.currentStageId;
-    instance.currentStageId = transition.toStageId;
-
-    // Check if end stage
-    const toStage = transition.toStage;
-    if (toStage && toStage.type === 'end') {
-      instance.status = 'completed';
-    }
-
-    await this.instanceRepository.save(instance);
-
-    await this.historyRepository.save({
-      workflowInstanceId: instance.id,
-      fromStageId,
-      toStageId: transition.toStageId,
-      action: 'transition',
-      comment: dto.comment || `Transitioned via ${transition.name}`,
-      userId: dto.userId,
-      metadata: dto.metadata,
-    } as any);
-
-    // Automatic transitions
-    if (instance.status === 'active') {
-      await this.processAutomaticTransitions(instance);
-    }
-
-    return this.findInstanceById(instance.id);
-  }
-
-  private async evaluateCondition(transition: WorkflowTransition, instance: WorkflowInstance): Promise<boolean> {
-    if (transition.conditionConfig) {
-      const { field, operator, value } = transition.conditionConfig;
-      const contextValue = this.getNestedValue(instance.context, field as string);
-      switch (operator) {
-        case 'equals': return contextValue === value;
-        case 'not_equals': return contextValue !== value;
-        case 'greater_than': return Number(contextValue) > Number(value);
-        case 'less_than': return Number(contextValue) < Number(value);
-        case 'contains': return String(contextValue).includes(String(value));
-        case 'in': return Array.isArray(value) && value.includes(contextValue);
-        default: return true;
-      }
-    }
-    return true;
-  }
-
-  private getNestedValue(obj: any, path: string): any {
-    return path.split('.').reduce((current, key) => current?.[key], obj);
-  }
-
-  private async processAutomaticTransitions(instance: WorkflowInstance): Promise<void> {
-    const currentStage = await this.stageRepository.findOne({ where: { id: instance.currentStageId } });
-    if (!currentStage) return;
-
-    const autoTransitions = await this.transitionRepository.find({
-      where: { fromStageId: instance.currentStageId, isAutomatic: true },
-      relations: ['toStage'],
-    });
-
-    for (const transition of autoTransitions) {
-      const passes = await this.evaluateCondition(transition, instance);
-      if (passes) {
-        instance.currentStageId = transition.toStageId;
-        if (transition.toStage?.type === 'end') {
-          instance.status = 'completed';
-        }
-        await this.instanceRepository.save(instance);
-        await this.historyRepository.save({
-          workflowInstanceId: instance.id,
-          fromStageId: currentStage.id,
-          toStageId: transition.toStageId,
-          action: 'auto_transition',
-          comment: `Automatic transition via ${transition.name}`,
-        } as any);
-      }
-    }
-  }
-
-  async terminateInstance(id: string, reason?: string): Promise<WorkflowInstance> {
-    const instance = await this.findInstanceById(id);
-    instance.status = 'terminated';
-    await this.instanceRepository.save(instance);
-    await this.historyRepository.save({
-      workflowInstanceId: instance.id,
-      fromStageId: instance.currentStageId,
-      action: 'terminated',
-      comment: reason || 'Workflow instance terminated',
-    } as any);
-    return this.findInstanceById(id);
-  }
-
-  async getInstanceHistory(id: string): Promise<WorkflowHistory[]> {
-    return this.historyRepository.find({
-      where: { workflowInstanceId: id },
-      order: { createdAt: 'ASC' },
-    });
+    return result;
   }
 }

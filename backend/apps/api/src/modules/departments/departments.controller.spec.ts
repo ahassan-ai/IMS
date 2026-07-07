@@ -5,6 +5,7 @@ import request from 'supertest';
 import { DepartmentsController } from './departments.controller';
 import { DepartmentsService } from './departments.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { ResponseEnvelopeInterceptor } from '../../common/interceptors/response-envelope.interceptor';
 import { CorrelationIdMiddleware } from '../../common/middleware/correlation-id.middleware';
 
@@ -26,6 +27,8 @@ describe('DepartmentsController (integration)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
+      .overrideGuard(PermissionsGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -123,7 +126,7 @@ describe('DepartmentsController (integration)', () => {
 
   describe('DELETE /departments/:id', () => {
     it('should delete a department', () => {
-      departmentsService.remove.mockResolvedValue({ deleted: true });
+      departmentsService.remove.mockResolvedValue(undefined);
 
       return request(app.getHttpServer())
         .delete('/departments/1')

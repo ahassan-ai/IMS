@@ -23,10 +23,10 @@ export class ActivityLog {
   entityId: string;
 
   @Column({ type: 'json', nullable: true })
-  oldValues: Record<string, any>;
+  oldValues: Record<string, unknown>;
 
   @Column({ type: 'json', nullable: true })
-  newValues: Record<string, any>;
+  newValues: Record<string, unknown>;
 
   @Column({ nullable: true })
   ipAddress: string;

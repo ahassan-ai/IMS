@@ -13,7 +13,7 @@ export class CreateRootCauseAnalysisDto {
   method: string;
 
   @IsObject()
-  analysisData: Record<string, any>;
+  analysisData: Record<string, unknown>;
 
   @IsOptional()
   @IsString()

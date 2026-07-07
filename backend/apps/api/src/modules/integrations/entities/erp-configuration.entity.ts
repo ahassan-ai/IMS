@@ -1,8 +1,9 @@
 import { Exclude } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('erp_configurations')
-export class ErpConfiguration {
+export class ErpConfiguration extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

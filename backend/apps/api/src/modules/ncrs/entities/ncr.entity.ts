@@ -7,6 +7,7 @@ import { CapaRecord } from '../../capa/entities/capa-record.entity';
 import { NcrInvestigation } from './ncr-investigation.entity';
 import { NcrVerification } from './ncr-verification.entity';
 import { DigitalSignature } from '../../digital-signatures/entities/digital-signature.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('ncrs')
 @Index(['status'])
@@ -14,21 +15,21 @@ import { DigitalSignature } from '../../digital-signatures/entities/digital-sign
 @Index(['findingId'])
 @Index(['auditId'])
 @Index(['createdAt'])
-export class Ncr {
+export class Ncr extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ unique: true })
   ncrNumber: string;
 
-  @OneToOne(() => Finding, f => f.ncr)
+  @OneToOne(() => Finding, f => f.ncr, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'findingId' })
   finding: Finding;
 
   @Column({ type: 'uuid' })
   findingId: string;
 
-  @ManyToOne(() => Audit, a => a.ncrs)
+  @ManyToOne(() => Audit, a => a.ncrs, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditId' })
   audit: Audit;
 

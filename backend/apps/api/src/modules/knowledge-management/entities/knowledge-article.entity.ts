@@ -1,12 +1,13 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { Department } from '../../departments/entities/department.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('knowledge_articles')
 @Index(['type', 'status'])
 @Index(['category'])
 @Index(['createdAt'])
-export class KnowledgeArticle {
+export class KnowledgeArticle extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

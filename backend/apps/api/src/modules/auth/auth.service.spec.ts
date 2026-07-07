@@ -2,17 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
+import { TokenService } from './token.service';
 import { User } from '../users/entities/user.entity';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 
 describe('AuthService', () => {
   let service: AuthService;
   let userRepository: jest.Mocked<Repository<User>>;
-  let jwtService: jest.Mocked<JwtService>;
-  let settingsService: jest.Mocked<SystemSettingsService>;
 
   const mockUser = {
     id: 'test-id',
@@ -46,31 +45,51 @@ describe('AuthService', () => {
       findOne: jest.fn(),
       save: jest.fn().mockImplementation((u) => Promise.resolve(u as User)),
       create: jest.fn(),
+      createQueryBuilder: jest.fn().mockReturnValue({
+        addSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        orWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue(null),
+      }),
     } as unknown as jest.Mocked<Repository<User>>;
 
-    const jwtMock = {
-      sign: jest.fn().mockReturnValue('mock-access-token'),
-    } as unknown as jest.Mocked<JwtService>;
+    const tokenMock = {
+      generateTokens: jest.fn().mockReturnValue({
+        accessToken: 'mock-access-token',
+        refreshToken: 'mock-refresh-token',
+        user: {
+          id: 'test-id',
+          email: 'admin@ims-system.com',
+          firstName: 'Admin',
+          lastName: 'User',
+          roles: [],
+        },
+      }),
+      refreshToken: jest.fn(),
+    } as unknown as jest.Mocked<TokenService>;
 
     const settingsMock = {
       getNumberValue: jest.fn().mockResolvedValue(5),
     } as unknown as jest.Mocked<SystemSettingsService>;
 
-    process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
+    const jwtMock = {
+      sign: jest.fn().mockReturnValue('mock-access-token'),
+    } as unknown as jest.Mocked<JwtService>;
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: getRepositoryToken(User), useValue: userRepoMock },
+        { provide: TokenService, useValue: tokenMock },
         { provide: JwtService, useValue: jwtMock },
         { provide: SystemSettingsService, useValue: settingsMock },
+        { provide: DataSource, useValue: { transaction: jest.fn() } },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
     userRepository = module.get(getRepositoryToken(User));
-    jwtService = module.get(JwtService);
-    settingsService = module.get(SystemSettingsService);
   });
 
   it('should be defined', () => {
@@ -78,8 +97,13 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
+    beforeEach(() => {
+      const qb = userRepository.createQueryBuilder() as any;
+      qb.getOne.mockReset();
+    });
+
     it('should return tokens for valid credentials', async () => {
-      userRepository.findOne.mockResolvedValue(mockUser);
+      (userRepository.createQueryBuilder() as any).getOne.mockResolvedValue(mockUser);
 
       const result = await service.login({
         email: 'admin@ims-system.com',
@@ -95,7 +119,7 @@ describe('AuthService', () => {
     });
 
     it('should throw UnauthorizedException for non-existent user', async () => {
-      userRepository.findOne.mockResolvedValue(null);
+      (userRepository.createQueryBuilder() as any).getOne.mockResolvedValue(null);
 
       await expect(
         service.login({ email: 'missing@ims.com', password: 'any' }),
@@ -103,7 +127,7 @@ describe('AuthService', () => {
     });
 
     it('should throw UnauthorizedException for inactive account', async () => {
-      userRepository.findOne.mockResolvedValue({ ...mockUser, isActive: false });
+      (userRepository.createQueryBuilder() as any).getOne.mockResolvedValue({ ...mockUser, isActive: false });
 
       await expect(
         service.login({ email: 'admin@ims-system.com', password: 'Password@123' }),
@@ -115,7 +139,7 @@ describe('AuthService', () => {
         ...mockUser,
         lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
       };
-      userRepository.findOne.mockResolvedValue(lockedUser);
+      (userRepository.createQueryBuilder() as any).getOne.mockResolvedValue(lockedUser);
 
       await expect(
         service.login({ email: 'admin@ims-system.com', password: 'Password@123' }),
@@ -123,7 +147,7 @@ describe('AuthService', () => {
     });
 
     it('should increment loginAttempts on wrong password', async () => {
-      userRepository.findOne.mockResolvedValue(mockUser);
+      (userRepository.createQueryBuilder() as any).getOne.mockResolvedValue(mockUser);
 
       await expect(
         service.login({ email: 'admin@ims-system.com', password: 'wrong-password' }),

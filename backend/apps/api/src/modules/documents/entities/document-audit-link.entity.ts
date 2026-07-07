@@ -6,7 +6,7 @@ export class DocumentAuditLink {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Document, d => d.auditLinks)
+  @ManyToOne(() => Document, d => d.auditLinks, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'documentId' })
   document: Document;
 

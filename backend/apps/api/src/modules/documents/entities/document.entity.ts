@@ -3,9 +3,10 @@ import { Department } from '../../departments/entities/department.entity';
 import { User } from '../../users/entities/user.entity';
 import { DocumentVersion } from './document-version.entity';
 import { DocumentAuditLink } from './document-audit-link.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('documents')
-export class Document {
+export class Document extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -68,10 +69,10 @@ export class Document {
   @Column({ nullable: true })
   retentionPeriod: string;
 
-  @OneToMany(() => DocumentVersion, v => v.document)
+  @OneToMany(() => DocumentVersion, v => v.document, { cascade: true })
   versions: DocumentVersion[];
 
-  @OneToMany(() => DocumentAuditLink, l => l.document)
+  @OneToMany(() => DocumentAuditLink, l => l.document, { cascade: true })
   auditLinks: DocumentAuditLink[];
 
   @CreateDateColumn()

@@ -5,6 +5,7 @@ import request from 'supertest';
 import { RolesController } from './roles.controller';
 import { RolesService } from './roles.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { ResponseEnvelopeInterceptor } from '../../common/interceptors/response-envelope.interceptor';
 import { CorrelationIdMiddleware } from '../../common/middleware/correlation-id.middleware';
@@ -26,6 +27,8 @@ describe('RolesController (integration)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
+      .overrideGuard(PermissionsGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: jest.fn(() => true) })
       .compile();
@@ -107,7 +110,7 @@ describe('RolesController (integration)', () => {
 
   describe('DELETE /roles/:id', () => {
     it('should delete a role', () => {
-      rolesService.remove.mockResolvedValue({ deleted: true });
+      rolesService.remove.mockResolvedValue(undefined);
 
       return request(app.getHttpServer())
         .delete('/roles/1')

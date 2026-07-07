@@ -6,7 +6,7 @@ export class AuditFrequencyMatrix {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Department)
+  @ManyToOne(() => Department, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'departmentId' })
   department: Department;
 
@@ -18,6 +18,12 @@ export class AuditFrequencyMatrix {
 
   @Column()
   processCriticality: string;
+
+  @Column({ type: 'decimal', precision: 3, scale: 1, default: 5.0 })
+  previousAuditScore: number;
+
+  @Column({ default: 'low' })
+  changeLevel: string;
 
   @Column()
   frequencyMonths: number;

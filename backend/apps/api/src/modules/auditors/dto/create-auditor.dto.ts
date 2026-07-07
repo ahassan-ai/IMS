@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsBoolean, IsUUID, IsEmail, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsBoolean, IsUUID, IsEmail, IsIn, IsDateString, Min, Max } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateAuditorDto {
@@ -54,6 +54,8 @@ export class CreateAuditorDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(100)
   yearsExperience?: number;
 
   @ApiPropertyOptional({ default: true })
@@ -113,6 +115,8 @@ export class UpdateAuditorDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(100)
   yearsExperience?: number;
 
   @ApiPropertyOptional()
@@ -131,10 +135,12 @@ export class AddCertificationDto {
   issuingBody: string;
 
   @ApiProperty()
+  @IsDateString()
   issueDate: string;
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   expiryDate?: string;
 }
 
@@ -148,10 +154,12 @@ export class AddTrainingDto {
   provider: string;
 
   @ApiProperty()
+  @IsDateString()
   date: string;
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   expiryDate?: string;
 
   @ApiPropertyOptional()
@@ -167,14 +175,96 @@ export class AddCompetenceDto {
 
   @ApiProperty()
   @IsString()
+  @IsIn(['basic', 'intermediate', 'advanced', 'expert'])
   proficiencyLevel: string;
 
   @ApiProperty()
+  @IsDateString()
   lastAssessedDate: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsUUID()
-  assessorId: string;
+  assessorId?: string;
+}
+
+export class UpdateCertificationDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  certificationName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  issuingBody?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  issueDate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  expiryDate?: string;
+}
+
+export class UpdateTrainingDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  trainingName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  provider?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  date?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  expiryDate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  certificateUrl?: string;
+}
+
+export class UpdateCompetenceDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  competenceArea?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsIn(['basic', 'intermediate', 'advanced', 'expert'])
+  proficiencyLevel?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  lastAssessedDate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  assessorId?: string;
+}
+
+export class UpdateStatusDto {
+  @ApiProperty({ enum: ['active', 'inactive', 'on_leave'] })
+  @IsString()
+  @IsIn(['active', 'inactive', 'on_leave'])
+  status: string;
 }
 
 export class AvailableAuditorQueryDto {

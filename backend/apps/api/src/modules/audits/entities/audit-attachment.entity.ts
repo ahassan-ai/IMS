@@ -7,7 +7,7 @@ export class AuditAttachment {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Audit, a => a.attachments)
+  @ManyToOne(() => Audit, a => a.attachments, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditId' })
   audit: Audit;
 

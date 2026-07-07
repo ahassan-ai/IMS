@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Attachment } from './entities/attachment.entity';
 import { UploadFileDto } from './dto/attachment.dto';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 
 const ALLOWED_MIME_TYPES = [
   'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
@@ -33,6 +34,7 @@ export class AttachmentsService {
     @InjectRepository(Attachment)
     private attachmentRepository: Repository<Attachment>,
     private configService: ConfigService,
+    private auditTrailService: AuditTrailService,
   ) {
     this.storageType = this.configService.get<string>('STORAGE_TYPE', 'local');
     this.uploadDir = this.configService.get<string>('UPLOAD_DIR', './uploads');
@@ -41,7 +43,7 @@ export class AttachmentsService {
     }
   }
 
-  async upload(file: Express.Multer.File, dto: UploadFileDto): Promise<any> {
+  async upload(file: Express.Multer.File, dto: UploadFileDto, userId?: string): Promise<any> {
     if (!file) throw new BadRequestException('No file provided');
 
     const filePath = await this.saveFile(file, dto);
@@ -56,6 +58,14 @@ export class AttachmentsService {
       uploadedById: dto.uploadedById,
     });
     const saved = await this.attachmentRepository.save(attachment);
+
+    this.auditTrailService.log({
+      action: 'attachment.uploaded',
+      entityType: 'attachment',
+      entityId: saved.id,
+      userId,
+      metadata: { fileName: safeFileName, mimeType: file.mimetype },
+    });
 
     this.extractTextAsync(file, saved).catch(err =>
       this.logger.warn(`Text extraction failed for ${saved.id}: ${err.message}`),
@@ -80,12 +90,19 @@ export class AttachmentsService {
     };
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, userId?: string): Promise<void> {
     const attachment = await this.attachmentRepository.findOne({ where: { id } });
     if (!attachment) throw new NotFoundException(`Attachment ${id} not found`);
 
     await this.deleteFile(attachment.filePath);
     await this.attachmentRepository.remove(attachment);
+
+    this.auditTrailService.log({
+      action: 'attachment.deleted',
+      entityType: 'attachment',
+      entityId: id,
+      userId,
+    });
   }
 
   private sanitizeFileName(originalName: string): string {
@@ -96,6 +113,14 @@ export class AttachmentsService {
     return name.length > 100 ? name.substring(0, 100) : name;
   }
 
+  private sanitizePathSegment(value: string): string {
+    const segment = (value || 'general')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return segment || 'general';
+  }
+
   private async saveFile(file: Express.Multer.File, dto: UploadFileDto): Promise<string> {
     if (file.size > MAX_FILE_SIZE) {
       throw new BadRequestException(`File size exceeds maximum allowed size of ${MAX_FILE_SIZE / 1024 / 1024}MB`);
@@ -104,9 +129,10 @@ export class AttachmentsService {
       throw new BadRequestException(`File type ${file.mimetype} is not allowed`);
     }
     const safeFileName = this.sanitizeFileName(file.originalname);
+    const safeSourceType = this.sanitizePathSegment(dto.sourceType);
     if (this.storageType === 'local') {
       const dateDir = new Date().toISOString().split('T')[0];
-      const targetDir = path.join(this.uploadDir, dto.sourceType, dateDir);
+      const targetDir = path.join(this.uploadDir, safeSourceType, dateDir);
       if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
       }
@@ -117,7 +143,7 @@ export class AttachmentsService {
     }
 
     if (this.storageType === 's3') {
-      const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+      const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3');
       const s3 = new S3Client({
         region: this.configService.get<string>('AWS_REGION', 'us-east-1'),
         credentials: {
@@ -125,7 +151,7 @@ export class AttachmentsService {
           secretAccessKey: this.configService.get<string>('AWS_SECRET_ACCESS_KEY'),
         },
       });
-      const key = `${dto.sourceType}/${Date.now()}-${safeFileName}`;
+      const key = `${safeSourceType}/${Date.now()}-${safeFileName}`;
       await s3.send(new PutObjectCommand({
         Bucket: this.configService.get<string>('S3_BUCKET'),
         Key: key,
@@ -136,12 +162,13 @@ export class AttachmentsService {
     }
 
     if (this.storageType === 'azure') {
-      const { BlobServiceClient } = require('@azure/storage-blob');
+      const { BlobServiceClient } = await import('@azure/storage-blob');
       const connectionString = this.configService.get<string>('AZURE_STORAGE_CONNECTION_STRING');
       const containerName = this.configService.get<string>('AZURE_CONTAINER', 'attachments');
+      if (!connectionString) throw new BadRequestException('Azure storage connection string not configured');
       const blobService = BlobServiceClient.fromConnectionString(connectionString);
       const container = blobService.getContainerClient(containerName);
-      const blobName = `${dto.sourceType}/${Date.now()}-${safeFileName}`;
+      const blobName = `${safeSourceType}/${Date.now()}-${safeFileName}`;
       const blockBlob = container.getBlockBlobClient(blobName);
       await blockBlob.upload(file.buffer, file.buffer.length);
       return blockBlob.url;
@@ -152,7 +179,7 @@ export class AttachmentsService {
 
   private async getFileStream(filePath: string): Promise<fs.ReadStream> {
     if (filePath.startsWith('s3://')) {
-      const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+      const { S3Client, GetObjectCommand } = await import('@aws-sdk/client-s3');
       const s3 = new S3Client({
         region: this.configService.get<string>('AWS_REGION', 'us-east-1'),
         credentials: {
@@ -168,6 +195,16 @@ export class AttachmentsService {
     }
 
     if (filePath.startsWith('http')) {
+      const allowedDomains = this.configService.get<string>('ALLOWED_STORAGE_DOMAINS', '');
+      if (allowedDomains) {
+        const parsed = new URL(filePath);
+        const allowed = allowedDomains.split(',').some(d => parsed.hostname === d.trim() || parsed.hostname.endsWith('.' + d.trim()));
+        if (!allowed) {
+          throw new BadRequestException('File URL domain is not allowed');
+        }
+      } else {
+        throw new BadRequestException('HTTP file storage is not configured');
+      }
       const response = await fetch(filePath);
       const buffer = Buffer.from(await response.arrayBuffer());
       const tempPath = path.join(this.uploadDir, `temp-${Date.now()}`);
@@ -175,15 +212,21 @@ export class AttachmentsService {
       return fs.createReadStream(tempPath);
     }
 
-    if (!fs.existsSync(filePath)) {
+    const normalized = path.resolve(filePath);
+    const uploadDirResolved = path.resolve(this.uploadDir);
+    if (!normalized.startsWith(uploadDirResolved)) {
+      throw new BadRequestException('Invalid file path');
+    }
+
+    if (!fs.existsSync(normalized)) {
       throw new NotFoundException('File not found on storage');
     }
-    return fs.createReadStream(filePath);
+    return fs.createReadStream(normalized);
   }
 
   private async deleteFile(filePath: string): Promise<void> {
     if (filePath.startsWith('s3://')) {
-      const { S3Client, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+      const { S3Client, DeleteObjectCommand } = await import('@aws-sdk/client-s3');
       const s3 = new S3Client({
         region: this.configService.get<string>('AWS_REGION', 'us-east-1'),
         credentials: {
@@ -195,38 +238,36 @@ export class AttachmentsService {
       const bucket = parts.shift();
       const key = parts.join('/');
       await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
-    } else if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
+    } else {
+      const normalized = path.resolve(filePath);
+      const uploadDirResolved = path.resolve(this.uploadDir);
+      if (!normalized.startsWith(uploadDirResolved)) {
+        throw new BadRequestException('Invalid file path');
+      }
+      if (fs.existsSync(normalized)) {
+        fs.unlinkSync(normalized);
+      }
     }
   }
 
   private async extractTextAsync(file: Express.Multer.File, attachment: Attachment): Promise<void> {
     if (file.mimetype === 'application/pdf') {
       try {
-        const pdfParse = require('pdf-parse');
+        const { default: pdfParse } = await import('pdf-parse');
         const data = await pdfParse(file.buffer);
         const text = (data.text || '').substring(0, 50000);
         if (text.trim()) {
           await this.attachmentRepository.update(attachment.id, { ocrText: text });
           this.logger.log(`Extracted ${text.length} chars from PDF ${attachment.id}`);
         }
-      } catch (err) {
-        this.logger.warn(`PDF text extraction failed for ${attachment.id}: ${err.message}`);
+      } catch (err: unknown) {
+        this.logger.warn(`PDF text extraction failed for ${attachment.id}: ${err instanceof Error ? err.message : String(err)}`);
       }
       return;
     }
 
     if (file.mimetype.startsWith('image/')) {
-      try {
-        const pdfParse = require('pdf-parse');
-        const data = await pdfParse(file.buffer);
-        const text = (data.text || '').substring(0, 50000);
-        if (text.trim()) {
-          await this.attachmentRepository.update(attachment.id, { ocrText: text });
-        }
-      } catch {
-        this.logger.log(`Non-PDF file ${attachment.id}, skipping text extraction`);
-      }
+      this.logger.log(`OCR not available for image ${attachment.id}, skipping text extraction`);
     }
   }
 }

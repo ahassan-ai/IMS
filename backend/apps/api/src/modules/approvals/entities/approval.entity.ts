@@ -1,9 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { DigitalSignature } from '../../digital-signatures/entities/digital-signature.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('approvals')
-export class Approval {
+export class Approval extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

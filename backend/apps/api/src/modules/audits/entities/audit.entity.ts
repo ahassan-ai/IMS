@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany, ManyToMany, JoinTable, JoinColumn, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany, ManyToMany, JoinTable, JoinColumn, Index, RelationId } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { Department } from '../../departments/entities/department.entity';
 import { Site } from '../../sites/entities/site.entity';
@@ -11,22 +11,25 @@ import { AuditFollowUp } from './audit-follow-up.entity';
 import { AuditActivityLog } from './audit-activity-log.entity';
 import { AuditAttachment } from './audit-attachment.entity';
 import { AuditCalendarEvent } from './audit-calendar-event.entity';
+import { AuditConflict } from './audit-conflict.entity';
+import { ChecklistTemplate } from '../../checklists/entities/checklist-template.entity';
 import { Finding } from '../../findings/entities/finding.entity';
 import { Ncr } from '../../ncrs/entities/ncr.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('audits')
 @Index(['status'])
 @Index(['auditNumber'])
 @Index(['startDate', 'endDate'])
 @Index(['createdAt'])
-export class Audit {
+export class Audit extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ unique: true })
   auditNumber: string;
 
-  @ManyToOne(() => AuditProgram, { nullable: true })
+  @ManyToOne(() => AuditProgram, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'programId' })
   program: AuditProgram;
 
@@ -73,7 +76,7 @@ export class Audit {
   site: Site;
 
   @Column({ type: 'uuid', nullable: true })
-  siteId: string;
+  siteId: string | null;
 
   @Column({ type: 'date', nullable: true })
   startDate: Date | null;
@@ -100,11 +103,28 @@ export class Audit {
   @Column({ nullable: true })
   recurrenceRule: string;
 
+  @ManyToOne(() => Audit, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'parentAuditId' })
+  parentAudit: Audit;
+
   @Column({ type: 'uuid', nullable: true })
   parentAuditId: string;
 
+  @ManyToOne(() => ChecklistTemplate, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'checklistTemplateId' })
+  checklistTemplate: ChecklistTemplate;
+
+  @Column({ type: 'uuid', nullable: true })
+  checklistTemplateId: string;
+
   @Column({ nullable: true })
   riskLevel: string;
+
+  @Column({ type: 'jsonb', nullable: true })
+  openingMeeting: object | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  closingMeeting: object | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'createdById' })
@@ -132,23 +152,26 @@ export class Audit {
   @JoinTable({ name: 'audit_iso_clauses' })
   clauses: IsoClause[];
 
-  @OneToMany(() => AuditAgenda, a => a.audit)
+  @OneToMany(() => AuditAgenda, a => a.audit, { cascade: true })
   agendas: AuditAgenda[];
 
-  @OneToMany(() => AuditRisk, ar => ar.audit)
+  @OneToMany(() => AuditRisk, ar => ar.audit, { cascade: true })
   risks: AuditRisk[];
 
-  @OneToMany(() => AuditCalendarEvent, ace => ace.audit)
+  @OneToMany(() => AuditCalendarEvent, ace => ace.audit, { cascade: true })
   calendarEvents: AuditCalendarEvent[];
 
-  @OneToMany(() => AuditFollowUp, afu => afu.audit)
+  @OneToMany(() => AuditFollowUp, afu => afu.audit, { cascade: true })
   followUps: AuditFollowUp[];
 
-  @OneToMany(() => AuditActivityLog, aal => aal.audit)
+  @OneToMany(() => AuditActivityLog, aal => aal.audit, { cascade: true })
   activityLogs: AuditActivityLog[];
 
-  @OneToMany(() => AuditAttachment, aa => aa.audit)
+  @OneToMany(() => AuditAttachment, aa => aa.audit, { cascade: true })
   attachments: AuditAttachment[];
+
+  @OneToMany(() => AuditConflict, ac => ac.audit, { cascade: true })
+  conflicts: AuditConflict[];
 
   @OneToMany(() => Finding, f => f.audit)
   findings: Finding[];

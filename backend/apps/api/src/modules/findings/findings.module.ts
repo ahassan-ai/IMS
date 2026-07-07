@@ -8,10 +8,12 @@ import { IsoClause } from '../iso-standards/entities/iso-clause.entity';
 import { Department } from '../departments/entities/department.entity';
 import { User } from '../users/entities/user.entity';
 import { Document } from '../documents/entities/document.entity';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Finding, Audit, IsoClause, Department, User, Document]),
+    AuditTrailModule,
   ],
   controllers: [FindingsController],
   providers: [FindingsService],

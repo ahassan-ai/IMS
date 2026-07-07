@@ -7,7 +7,7 @@ export class NcrInvestigation {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Ncr, n => n.investigations)
+  @ManyToOne(() => Ncr, n => n.investigations, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'ncrId' })
   ncr: Ncr;
 
@@ -29,6 +29,10 @@ export class NcrInvestigation {
 
   @Column({ type: 'timestamp' })
   submittedDate: Date;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'approvedById' })
+  approvedBy: User;
 
   @Column({ type: 'uuid', nullable: true })
   approvedById: string;

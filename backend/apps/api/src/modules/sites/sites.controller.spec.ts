@@ -5,6 +5,7 @@ import request from 'supertest';
 import { SitesController } from './sites.controller';
 import { SitesService } from './sites.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { ResponseEnvelopeInterceptor } from '../../common/interceptors/response-envelope.interceptor';
 import { CorrelationIdMiddleware } from '../../common/middleware/correlation-id.middleware';
 
@@ -25,6 +26,8 @@ describe('SitesController (integration)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
+      .overrideGuard(PermissionsGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -104,7 +107,7 @@ describe('SitesController (integration)', () => {
 
   describe('DELETE /sites/:id', () => {
     it('should delete a site', () => {
-      sitesService.remove.mockResolvedValue({ deleted: true });
+      sitesService.remove.mockResolvedValue(undefined);
 
       return request(app.getHttpServer())
         .delete('/sites/1')

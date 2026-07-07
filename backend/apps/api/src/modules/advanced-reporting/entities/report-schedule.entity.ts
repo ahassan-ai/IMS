@@ -1,9 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { ReportDefinition } from './report-definition.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('report_schedules')
-export class ReportSchedule {
+export class ReportSchedule extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

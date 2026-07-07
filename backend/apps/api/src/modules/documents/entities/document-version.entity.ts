@@ -8,7 +8,7 @@ export class DocumentVersion {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Document, d => d.versions)
+  @ManyToOne(() => Document, d => d.versions, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'documentId' })
   document: Document;
 

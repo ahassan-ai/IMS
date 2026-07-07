@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, In, DataSource } from 'typeorm';
 import { Role } from './entities/role.entity';
 import { Permission } from './entities/permission.entity';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
 
 @Injectable()
 export class RolesService {
@@ -13,7 +14,7 @@ export class RolesService {
     private roleRepository: Repository<Role>,
     @InjectRepository(Permission)
     private permissionRepository: Repository<Permission>,
-    private dataSource: DataSource,
+    @InjectDataSource() private dataSource: DataSource,
   ) {}
 
   async create(dto: CreateRoleDto): Promise<Role> {
@@ -41,7 +42,9 @@ export class RolesService {
 
   async findAll(): Promise<Role[]> {
     return this.roleRepository.find({
-      relations: ['permissions'],
+      relations: {
+    permissions: true
+},
       order: { name: 'ASC' },
     });
   }
@@ -49,7 +52,9 @@ export class RolesService {
   async findOne(id: string): Promise<Role> {
     const role = await this.roleRepository.findOne({
       where: { id },
-      relations: ['permissions'],
+      relations: {
+    permissions: true
+},
     });
     if (!role) throw new NotFoundException('Role not found');
     return role;
@@ -105,6 +110,15 @@ export class RolesService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async duplicate(id: string, name?: string): Promise<Role> {
+    return duplicateEntity(this.roleRepository, id, (clone) => {
+      if (name) clone.name = name;
+      clone.slug = `${clone.slug}-copy`;
+      clone.isSystem = false;
+      return clone;
+    });
   }
 
   async findAllPermissions(): Promise<Permission[]> {

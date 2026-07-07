@@ -7,7 +7,7 @@ export class CapaAction {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => CapaRecord, c => c.actions)
+  @ManyToOne(() => CapaRecord, c => c.actions, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'capaId' })
   capa: CapaRecord;
 

@@ -1,9 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { WorkflowDefinition } from './workflow-definition.entity';
 import { WorkflowTransition } from './workflow-transition.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('workflow_stages')
-export class WorkflowStage {
+export class WorkflowStage extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -27,7 +28,7 @@ export class WorkflowStage {
   type: string;
 
   @Column({ type: 'jsonb', nullable: true })
-  config: Record<string, any>;
+  config: Record<string, unknown>;
 
   @Column({ type: 'float', default: 0 })
   positionX: number;

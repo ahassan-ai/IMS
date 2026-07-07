@@ -1,21 +1,27 @@
 import { IsString, IsOptional, IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class CreateRiskDto {
+export class CreateAuditRiskDto {
+  @ApiProperty()
   @IsString()
-  description: string;
+  riskDescription: string;
 
+  @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   category?: string;
 
+  @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   likelihood?: string;
 
+  @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   impact?: string;
 
+  @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   mitigation?: string;

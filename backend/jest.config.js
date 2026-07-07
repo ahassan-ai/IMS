@@ -3,8 +3,9 @@ module.exports = {
   rootDir: '.',
   testRegex: '.*\\.(spec|e2e-spec)\\.ts$',
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    '^.+\\.(t|j)s$': ['ts-jest', { useESM: false }],
   },
+  transformIgnorePatterns: ['node_modules/(?!(jwks-rsa|jose)/)'],
   collectCoverageFrom: [
     'apps/**/*.ts',
     'libs/**/*.ts',

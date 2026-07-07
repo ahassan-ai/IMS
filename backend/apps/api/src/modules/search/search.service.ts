@@ -148,13 +148,13 @@ export class SearchService {
 
     const rows = await this.dataSource.query(sql, [query]);
 
-    return rows.map((row: any) => ({
+    return rows.map((row: Record<string, unknown>) => ({
       id: row.id,
       type: configType,
-      title: row.title || '',
-      description: (row.description || '').substring(0, 400),
+      title: (row.title as string) || '',
+      description: ((row.description as string) || '').substring(0, 400),
       url: `${config.urlPrefix}/${row.id}`,
-      score: row.score || 0,
+      score: (row.score as number) || 0,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }));

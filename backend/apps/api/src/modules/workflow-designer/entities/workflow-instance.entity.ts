@@ -2,9 +2,10 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 import { WorkflowDefinition } from './workflow-definition.entity';
 import { WorkflowStage } from './workflow-stage.entity';
 import { WorkflowHistory } from './workflow-history.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('workflow_instances')
-export class WorkflowInstance {
+export class WorkflowInstance extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -32,7 +33,7 @@ export class WorkflowInstance {
   status: string;
 
   @Column({ type: 'jsonb', nullable: true })
-  context: Record<string, any>;
+  context: Record<string, unknown>;
 
   @OneToMany(() => WorkflowHistory, (h) => h.workflowInstance, { cascade: true })
   history: WorkflowHistory[];

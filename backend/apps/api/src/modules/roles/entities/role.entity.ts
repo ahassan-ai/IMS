@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable, DeleteDateColumn } from 'typeorm';
 import { Permission } from './permission.entity';
 
 @Entity('roles')
@@ -17,6 +17,12 @@ export class Role {
 
   @Column({ default: false })
   isSystem: boolean;
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
+
+  @Column({ nullable: true })
+  deletedBy?: string;
 
   @ManyToMany(() => Permission)
   @JoinTable({ name: 'role_permissions' })

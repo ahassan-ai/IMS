@@ -10,6 +10,7 @@ import {
   UpdateErpConfigDto,
   IntegrationLogFilterDto,
 } from './dto/integration.dto';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 import * as crypto from 'crypto';
 
 @Injectable()
@@ -22,6 +23,7 @@ export class IntegrationsService {
     @InjectRepository(IntegrationLog)
     private logRepository: Repository<IntegrationLog>,
     private configService: ConfigService,
+    private auditTrailService: AuditTrailService,
   ) {}
 
   private encrypt(text: string): string {
@@ -38,42 +40,67 @@ export class IntegrationsService {
     return `${iv.toString('hex')}:${encrypted}`;
   }
 
-  async configure(dto: ConfigureErpDto): Promise<ErpConfiguration> {
+  async configure(dto: ConfigureErpDto, userId?: string): Promise<ErpConfiguration> {
     const existing = await this.configRepository.findOne({
       where: { systemName: dto.systemName },
     });
+    let saved: ErpConfiguration;
+    const isNew = !existing;
     if (existing) {
       existing.baseUrl = dto.baseUrl;
       existing.apiKeyEncrypted = this.encrypt(dto.apiKey);
       existing.syncFrequency = dto.syncFrequency ?? null;
       existing.isActive = dto.isActive ?? true;
-      return this.configRepository.save(existing);
+      saved = await this.configRepository.save(existing);
+    } else {
+      const config = this.configRepository.create({
+        systemName: dto.systemName,
+        baseUrl: dto.baseUrl,
+        apiKeyEncrypted: this.encrypt(dto.apiKey),
+        syncFrequency: dto.syncFrequency ?? null,
+        isActive: dto.isActive ?? true,
+      });
+      saved = await this.configRepository.save(config);
     }
-    const config = this.configRepository.create({
-      systemName: dto.systemName,
-      baseUrl: dto.baseUrl,
-      apiKeyEncrypted: this.encrypt(dto.apiKey),
-      syncFrequency: dto.syncFrequency ?? null,
-      isActive: dto.isActive ?? true,
+    await this.auditTrailService.log({
+      entityType: 'erp_configuration',
+      entityId: saved.id,
+      action: isNew ? 'erp_config.created' : 'erp_config.updated',
+      userId,
     });
-    return this.configRepository.save(config);
+    return saved;
   }
 
   async getConfig(): Promise<ErpConfiguration[]> {
     return this.configRepository.find();
   }
 
-  async updateConfig(id: string, dto: UpdateErpConfigDto): Promise<ErpConfiguration> {
+  async updateConfig(id: string, dto: UpdateErpConfigDto, userId?: string): Promise<ErpConfiguration> {
     const config = await this.configRepository.findOne({ where: { id } });
     if (!config) throw new NotFoundException(`ERP config ${id} not found`);
-    if (dto.baseUrl) config.baseUrl = dto.baseUrl;
-    if (dto.apiKey) config.apiKeyEncrypted = this.encrypt(dto.apiKey);
-    if (dto.syncFrequency) config.syncFrequency = dto.syncFrequency;
-    if (dto.isActive !== undefined) config.isActive = dto.isActive;
-    return this.configRepository.save(config);
+
+    const changes: Record<string, unknown> = {};
+    if (dto.baseUrl && dto.baseUrl !== config.baseUrl) { changes.baseUrl = { from: config.baseUrl, to: dto.baseUrl }; config.baseUrl = dto.baseUrl; }
+    if (dto.apiKey) { changes.apiKey = { from: '***', to: '***' }; config.apiKeyEncrypted = this.encrypt(dto.apiKey); }
+    if (dto.syncFrequency && dto.syncFrequency !== config.syncFrequency) { changes.syncFrequency = { from: config.syncFrequency, to: dto.syncFrequency }; config.syncFrequency = dto.syncFrequency; }
+    if (dto.isActive !== undefined && dto.isActive !== config.isActive) { changes.isActive = { from: config.isActive, to: dto.isActive }; config.isActive = dto.isActive; }
+
+    const saved = await this.configRepository.save(config);
+
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'erp_configuration',
+        entityId: saved.id,
+        action: 'erp_config.updated',
+        changes,
+        userId,
+      });
+    }
+
+    return saved;
   }
 
-  async sync(dto: SyncErpDto): Promise<any> {
+  async sync(dto: SyncErpDto, userId?: string): Promise<any> {
     const config = await this.configRepository.findOne({
       where: { isActive: true },
     });
@@ -87,8 +114,8 @@ export class IntegrationsService {
       endpoint: `/api/${dto.entityType}/sync`,
       payload: dto,
       status: 'in_progress',
-    });
-    const savedLog = await this.logRepository.save(log);
+    } as any);
+    const savedLog = await this.logRepository.save(log) as any;
 
     try {
       const response = await this.callErpApi(config, dto);
@@ -99,12 +126,29 @@ export class IntegrationsService {
       config.lastSyncAt = new Date();
       await this.configRepository.save(config);
 
+      await this.auditTrailService.log({
+        entityType: 'integration_log',
+        entityId: savedLog.id,
+        action: 'erp_sync.executed',
+        metadata: { direction: dto.direction, entityType: dto.entityType },
+        userId,
+      });
+
       return { success: true, message: `${dto.entityType} sync completed`, logId: savedLog.id };
-    } catch (error: any) {
+    } catch (error: unknown) {
       savedLog.status = 'failed';
-      savedLog.errorMessage = error.message;
+      savedLog.errorMessage = (error as { message?: string }).message;
       await this.logRepository.save(savedLog);
-      throw new BadRequestException(`ERP sync failed: ${error.message}`);
+
+      await this.auditTrailService.log({
+        entityType: 'integration_log',
+        entityId: savedLog.id,
+        action: 'erp_sync.executed',
+        metadata: { direction: dto.direction, entityType: dto.entityType, error: (error as { message?: string }).message },
+        userId,
+      });
+
+      throw new BadRequestException(`ERP sync failed: ${(error as { message?: string }).message}`);
     }
   }
 
@@ -120,12 +164,14 @@ export class IntegrationsService {
   }
 
   async getLogs(filter: IntegrationLogFilterDto): Promise<IntegrationLog[]> {
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (filter.status) where.status = filter.status;
     if (filter.direction) where.direction = filter.direction;
     return this.logRepository.find({
       where,
-      relations: ['config'],
+      relations: {
+    config: true
+},
       order: { createdAt: 'DESC' },
       take: 100,
     });

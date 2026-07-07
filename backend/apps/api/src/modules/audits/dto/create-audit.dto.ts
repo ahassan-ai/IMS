@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsBoolean, IsArray, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsArray, IsDateString, IsObject } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateAuditDto {
@@ -92,6 +92,11 @@ export class CreateAuditDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  checklistTemplateId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   auditorIds?: string[];
@@ -107,4 +112,14 @@ export class CreateAuditDto {
   @IsArray()
   @IsString({ each: true })
   clauseIds?: string[];
+
+  @ApiPropertyOptional({ description: 'Opening meeting data (JSON object)' })
+  @IsOptional()
+  @IsObject()
+  openingMeeting?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Closing meeting data (JSON object)' })
+  @IsOptional()
+  @IsObject()
+  closingMeeting?: Record<string, unknown>;
 }

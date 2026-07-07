@@ -9,7 +9,7 @@ export class ChecklistResponse {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Audit)
+  @ManyToOne(() => Audit, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditId' })
   audit: Audit;
 
@@ -36,7 +36,7 @@ export class ChecklistResponse {
   @Column({ type: 'uuid', nullable: true })
   auditorId: string;
 
-  @ManyToOne(() => User, { nullable: true })
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'auditeeId' })
   auditee: User;
 
@@ -49,7 +49,7 @@ export class ChecklistResponse {
   @Column({ type: 'text', nullable: true })
   notes: string;
 
-  @OneToMany(() => ChecklistEvidence, e => e.response)
+  @OneToMany(() => ChecklistEvidence, e => e.response, { cascade: true })
   evidence: ChecklistEvidence[];
 
   @CreateDateColumn()

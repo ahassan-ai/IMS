@@ -1,8 +1,9 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('root_cause_analyses')
-export class RootCauseAnalysis {
+export class RootCauseAnalysis extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -16,7 +17,7 @@ export class RootCauseAnalysis {
   method: string;
 
   @Column({ type: 'json' })
-  analysisData: Record<string, any>;
+  analysisData: Record<string, unknown>;
 
   @Column({ type: 'text', nullable: true })
   conclusion: string;

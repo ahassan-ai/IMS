@@ -7,6 +7,7 @@ import { Project } from '../projects/entities/project.entity';
 import { User } from '../users/entities/user.entity';
 import { CreateSiteDto } from './dto/create-site.dto';
 import { UpdateSiteDto } from './dto/update-site.dto';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
 
 @Injectable()
 export class SitesService {
@@ -36,11 +37,18 @@ export class SitesService {
     return this.siteRepository.save(site);
   }
 
+  async duplicate(id: string, name?: string): Promise<Site> {
+    return duplicateEntity(this.siteRepository, id, (clone) => {
+      if (name) clone.name = name;
+      return clone;
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const site = await this.findOne(id);
-    await this.siteRepository.manager.update(Audit, { siteId: id }, { siteId: null } as any);
-    await this.siteRepository.manager.update(Project, { siteId: id }, { siteId: null } as any);
-    await this.siteRepository.manager.update(User, { siteId: id }, { siteId: null } as any);
+    await this.siteRepository.manager.update(Audit, { siteId: id }, { siteId: null });
+    await this.siteRepository.manager.update(Project, { siteId: id }, { siteId: null });
+    await this.siteRepository.manager.update(User, { siteId: id }, { siteId: null });
     await this.siteRepository.remove(site);
   }
 }

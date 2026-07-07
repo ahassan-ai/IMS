@@ -7,6 +7,7 @@ import { Opportunity } from './entities/opportunity.entity';
 import { ComplianceObligation } from './entities/compliance-obligation.entity';
 import { RiskEscalation } from './entities/risk-escalation.entity';
 import { RiskFindingLink } from './entities/risk-finding-link.entity';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
 
 @Module({
   imports: [
@@ -17,9 +18,10 @@ import { RiskFindingLink } from './entities/risk-finding-link.entity';
       RiskEscalation,
       RiskFindingLink,
     ]),
+    AuditTrailModule,
   ],
   controllers: [RisksController],
   providers: [RisksService],
   exports: [RisksService],
 })
-export class RisksModule {}
+export class RiskDomainModule {}

@@ -7,6 +7,8 @@ import { Role } from '../roles/entities/role.entity';
 import { AssignRolesDto } from './dto/assign-roles.dto';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { PaginationDto } from '../../common/dto/pagination.dto';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
 
 @Injectable()
 export class UsersService {
@@ -17,9 +19,13 @@ export class UsersService {
     private roleRepository: Repository<Role>,
   ) {}
 
-  async findAll(): Promise<User[]> {
+  async findAll(_query?: PaginationDto): Promise<User[]> {
     return this.userRepository.find({
-      relations: ['roles', 'department', 'site'],
+      relations: {
+        roles: true,
+        department: true,
+        site: true,
+      },
       order: { createdAt: 'DESC' },
     });
   }
@@ -27,7 +33,13 @@ export class UsersService {
   async findOne(id: string): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { id },
-      relations: ['roles', 'roles.permissions', 'department', 'site'],
+      relations: {
+    roles: {
+                                            permissions: true
+    },
+    department: true,
+    site: true
+},
     });
     if (!user) throw new NotFoundException('User not found');
     return user;
@@ -75,6 +87,9 @@ export class UsersService {
   async assignRoles(id: string, dto: AssignRolesDto): Promise<User> {
     const user = await this.findOne(id);
     const roles = await this.roleRepository.findBy({ id: In(dto.roleIds) });
+    if (roles.length !== dto.roleIds.length) {
+      throw new NotFoundException('One or more roles not found');
+    }
     user.roles = roles;
     return this.userRepository.save(user);
   }
@@ -85,9 +100,17 @@ export class UsersService {
     return this.userRepository.save(user);
   }
 
+  async duplicate(id: string): Promise<User> {
+    return duplicateEntity(this.userRepository, id, (clone) => {
+      delete clone.passwordHash;
+      clone.email = `${clone.email}.copy`;
+      return clone;
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const user = await this.findOne(id);
-    const q = this.userRepository.manager.query;
+    const q = (query: string, params?: any[]) => this.userRepository.manager.query(query, params);
 
     user.roles = [];
     await this.userRepository.save(user);
@@ -145,8 +168,8 @@ export class UsersService {
       await q(`UPDATE "${table}" SET "${column}" = NULL WHERE "${column}" = $1`, [id]);
     }
 
-    await q(`DELETE FROM "audit_auditors" WHERE "userId" = $1`, [id]);
-    await q(`DELETE FROM "audit_auditees" WHERE "userId" = $1`, [id]);
+    await q(`DELETE FROM "audit_auditors" WHERE "usersId" = $1`, [id]);
+    await q(`DELETE FROM "audit_auditees" WHERE "usersId" = $1`, [id]);
 
     await this.userRepository.remove(user);
   }

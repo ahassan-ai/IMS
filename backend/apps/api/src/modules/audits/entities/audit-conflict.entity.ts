@@ -6,7 +6,7 @@ export class AuditConflict {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Audit)
+  @ManyToOne(() => Audit, a => a.conflicts, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditId' })
   audit: Audit;
 

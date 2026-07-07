@@ -7,10 +7,12 @@ import { CapaAction } from './entities/capa-action.entity';
 import { CapaEffectivenessEvaluation } from './entities/capa-effectiveness.entity';
 import { Ncr } from '../ncrs/entities/ncr.entity';
 import { User } from '../users/entities/user.entity';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([CapaRecord, CapaAction, CapaEffectivenessEvaluation, Ncr, User]),
+    AuditTrailModule,
   ],
   controllers: [CapaController],
   providers: [CapaService],

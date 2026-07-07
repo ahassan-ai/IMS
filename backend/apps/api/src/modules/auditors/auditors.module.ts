@@ -7,6 +7,9 @@ import { AuditorCertification } from './entities/auditor-certification.entity';
 import { AuditorTrainingRecord } from './entities/auditor-training.entity';
 import { AuditorCompetenceRecord } from './entities/auditor-competence.entity';
 import { DepartmentsModule } from '../departments/departments.module';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { UsersModule } from '../users/users.module';
 
 @Module({
   imports: [
@@ -17,6 +20,9 @@ import { DepartmentsModule } from '../departments/departments.module';
       AuditorCompetenceRecord,
     ]),
     DepartmentsModule,
+    AuditTrailModule,
+    NotificationsModule,
+    UsersModule,
   ],
   controllers: [AuditorsController],
   providers: [AuditorsService],

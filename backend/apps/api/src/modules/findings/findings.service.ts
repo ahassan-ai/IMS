@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In, DataSource } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Finding } from './entities/finding.entity';
 import { Audit } from '../audits/entities/audit.entity';
 import { IsoClause } from '../iso-standards/entities/iso-clause.entity';
@@ -9,12 +9,19 @@ import { User } from '../users/entities/user.entity';
 import { Document } from '../documents/entities/document.entity';
 import { Ncr } from '../ncrs/entities/ncr.entity';
 import { DigitalSignature } from '../digital-signatures/entities/digital-signature.entity';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 import { CreateFindingDto } from './dto/create-finding.dto';
 import { UpdateFindingDto } from './dto/update-finding.dto';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { FindingFilterDto } from './dto/finding-filter.dto';
+import { buildWhere, applySearch } from '../../common/utils/filter-builder';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
+import { PaginatedResult, PaginationMode } from '../../common/dto/pagination.dto';
+import { cursorPaginate } from '../../common/utils/cursor-pagination';
 
 @Injectable()
 export class FindingsService {
+  private readonly logger = new Logger(FindingsService.name);
+
   constructor(
     @InjectRepository(Finding)
     private findingRepository: Repository<Finding>,
@@ -29,6 +36,7 @@ export class FindingsService {
     @InjectRepository(Document)
     private documentRepository: Repository<Document>,
     private dataSource: DataSource,
+    private auditTrailService: AuditTrailService,
   ) {}
 
   async create(dto: CreateFindingDto, userId: string): Promise<Finding> {
@@ -59,19 +67,90 @@ export class FindingsService {
       dueDate: new Date(dto.dueDate),
     });
 
-    return this.findingRepository.save(finding);
+    const saved = await this.findingRepository.save(finding);
+
+    await this.auditTrailService.log({
+      entityType: 'finding',
+      entityId: saved.id,
+      action: 'finding.created',
+      metadata: { findingNumber: saved.findingNumber, auditId: dto.auditId, severity: dto.severity },
+      userId,
+    });
+
+    return saved;
   }
 
-  async findAll(paginationDto?: PaginationDto) {
-    const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const } = paginationDto || {};
-    const order: any = sortBy ? { [sortBy]: sortOrder } : { createdAt: 'DESC' };
-    const [data, total] = await this.findingRepository.findAndCount({
-      relations: ['audit', 'clause', 'department', 'responsibleUser', 'createdBy', 'ncr', 'document'],
-      order,
-      skip: (page - 1) * limit,
-      take: limit,
+  async findAll(filterDto?: FindingFilterDto) {
+    const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const, search, mode, cursor, ...filters } = filterDto || {};
+    const l = Math.min(limit || 10, 100);
+    const where = buildWhere<Finding>(filters, {
+      exactFields: ['status', 'severity'],
+      arrayFields: ['departmentId', 'auditId', 'responsibleUserId'],
+      dateRangeFields: [{ field: 'dueDate', startKey: 'dueDateFrom', endKey: 'dueDateTo' }],
     });
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+
+    if (mode === PaginationMode.CURSOR) {
+      const qb = this.findingRepository
+        .createQueryBuilder('entity')
+        .leftJoinAndSelect('entity.audit', 'audit')
+        .leftJoinAndSelect('entity.clause', 'clause')
+        .leftJoinAndSelect('entity.department', 'department')
+        .leftJoinAndSelect('entity.responsibleUser', 'responsibleUser')
+        .leftJoinAndSelect('entity.createdBy', 'createdBy')
+        .leftJoinAndSelect('entity.ncr', 'ncr')
+        .leftJoinAndSelect('entity.document', 'document');
+
+      Object.entries(where).forEach(([key, value]) => {
+        qb.andWhere(`entity.${key} = :${key}`, { [key]: value });
+      });
+
+      applySearch(qb, search, ['findingNumber', 'description', 'evidence'], 'entity');
+
+      const sortField = sortBy || 'createdAt';
+      return cursorPaginate(qb, {
+        cursor,
+        limit: l,
+        order: (sortOrder || 'DESC') as 'ASC' | 'DESC',
+        sortField,
+      }).then(result => ({
+        data: result.data,
+        meta: {
+          total: 0,
+          page: 0,
+          limit: l,
+          totalPages: 0,
+          mode: PaginationMode.CURSOR,
+          hasNextPage: result.hasMore,
+          nextCursor: result.nextCursor || undefined,
+        },
+      }));
+    }
+
+    const qb = this.findingRepository
+      .createQueryBuilder('finding')
+      .leftJoinAndSelect('finding.audit', 'audit')
+      .leftJoinAndSelect('finding.clause', 'clause')
+      .leftJoinAndSelect('finding.department', 'department')
+      .leftJoinAndSelect('finding.responsibleUser', 'responsibleUser')
+      .leftJoinAndSelect('finding.createdBy', 'createdBy')
+      .leftJoinAndSelect('finding.ncr', 'ncr')
+      .leftJoinAndSelect('finding.document', 'document');
+
+    Object.entries(where).forEach(([key, value]) => {
+      qb.andWhere(`finding.${key} = :${key}`, { [key]: value });
+    });
+
+    applySearch(qb, search, ['findingNumber', 'description', 'evidence'], 'finding');
+
+    if (sortBy) {
+      qb.orderBy(`finding.${sortBy}`, sortOrder || 'DESC');
+    } else {
+      qb.orderBy('finding.createdAt', 'DESC');
+    }
+    qb.skip((page - 1) * l).take(l);
+
+    const [data, total] = await qb.getManyAndCount();
+    return PaginatedResult.from(data, total, page, l);
   }
 
   async findOne(id: string): Promise<Finding> {
@@ -101,7 +180,13 @@ export class FindingsService {
   async findByAudit(auditId: string): Promise<Finding[]> {
     return this.findingRepository.find({
       where: { auditId },
-      relations: ['clause', 'department', 'responsibleUser', 'ncr', 'document'],
+      relations: {
+    clause: true,
+    department: true,
+    responsibleUser: true,
+    ncr: true,
+    document: true
+},
       order: { createdAt: 'DESC' },
     });
   }
@@ -109,7 +194,13 @@ export class FindingsService {
   async findByDepartment(departmentId: string): Promise<Finding[]> {
     return this.findingRepository.find({
       where: { departmentId },
-      relations: ['audit', 'clause', 'responsibleUser', 'ncr', 'document'],
+      relations: {
+    audit: true,
+    clause: true,
+    responsibleUser: true,
+    ncr: true,
+    document: true
+},
       order: { createdAt: 'DESC' },
     });
   }
@@ -144,7 +235,17 @@ export class FindingsService {
     Object.assign(finding, dto);
     if (dto.dueDate) finding.dueDate = new Date(dto.dueDate);
 
-    return this.findingRepository.save(finding);
+    const saved = await this.findingRepository.save(finding);
+
+    await this.auditTrailService.log({
+      entityType: 'finding',
+      entityId: id,
+      action: 'finding.updated',
+      metadata: { findingNumber: saved.findingNumber },
+      userId,
+    });
+
+    return saved;
   }
 
   async close(id: string, userId: string): Promise<Finding> {
@@ -158,25 +259,46 @@ export class FindingsService {
     finding.closedAt = new Date();
     finding.closedById = userId;
 
-    return this.findingRepository.save(finding);
+    const saved = await this.findingRepository.save(finding);
+
+    await this.auditTrailService.log({
+      entityType: 'finding',
+      entityId: id,
+      action: 'finding.closed',
+      metadata: { findingNumber: finding.findingNumber },
+      userId,
+    });
+
+    return saved;
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, userId?: string): Promise<void> {
     const finding = await this.findOne(id);
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    try {
-      await queryRunner.manager.delete(DigitalSignature, { findingId: id });
-      await queryRunner.manager.delete(Ncr, { findingId: id });
-      await queryRunner.manager.remove(finding);
-      await queryRunner.commitTransaction();
-    } catch (err) {
-      await queryRunner.rollbackTransaction();
-      throw err;
-    } finally {
-      await queryRunner.release();
-    }
+
+    await this.findingRepository.update(id, {
+      deletedAt: new Date(),
+      deletedBy: userId,
+    });
+
+    await this.auditTrailService.log({
+      entityType: 'finding',
+      entityId: id,
+      action: 'finding.deleted',
+      metadata: { findingNumber: finding.findingNumber, auditId: finding.auditId },
+      userId,
+    });
+
+    this.logger.log(`Finding ${finding.findingNumber} (${id}) soft-deleted by user ${userId}`);
+  }
+
+  async duplicate(id: string): Promise<Finding> {
+    return duplicateEntity(this.findingRepository, id, (clone) => {
+      delete clone.findingNumber;
+      delete clone.status;
+      delete clone.closedAt;
+      delete clone.closedById;
+      return clone;
+    });
   }
 
   private async generateFindingNumber(): Promise<string> {
@@ -186,7 +308,7 @@ export class FindingsService {
     const lastFinding = await this.findingRepository
       .createQueryBuilder('f')
       .where('f.findingNumber LIKE :prefix', { prefix: `${prefix}%` })
-      .orderBy('f.findingNumber', 'DESC')
+      .orderBy('f."findingNumber"', 'DESC')
       .setLock('pessimistic_write')
       .getOne();
 

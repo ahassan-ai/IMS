@@ -2,9 +2,10 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 import { User } from '../../users/entities/user.entity';
 import { RiskEscalation } from './risk-escalation.entity';
 import { RiskFindingLink } from './risk-finding-link.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('risks')
-export class Risk {
+export class Risk extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -57,10 +58,10 @@ export class Risk {
   @Column({ default: 'open' })
   status: string;
 
-  @OneToMany(() => RiskEscalation, e => e.risk)
+  @OneToMany(() => RiskEscalation, e => e.risk, { cascade: true })
   escalations: RiskEscalation[];
 
-  @OneToMany(() => RiskFindingLink, l => l.risk)
+  @OneToMany(() => RiskFindingLink, l => l.risk, { cascade: true })
   findingLinks: RiskFindingLink[];
 
   @CreateDateColumn()

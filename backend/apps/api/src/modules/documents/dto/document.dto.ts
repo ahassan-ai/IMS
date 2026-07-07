@@ -203,6 +203,16 @@ export class CreateDistributionDto {
   notes?: string;
 }
 
+export class CompareVersionsDto {
+  @ApiProperty({ description: 'First version ID to compare' })
+  @IsUUID()
+  version1: string;
+
+  @ApiProperty({ description: 'Second version ID to compare' })
+  @IsUUID()
+  version2: string;
+}
+
 export class DocumentRegistersQueryDto {
   @ApiPropertyOptional()
   @IsOptional()

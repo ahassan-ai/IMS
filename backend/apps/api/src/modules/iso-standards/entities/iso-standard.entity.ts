@@ -1,8 +1,9 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, OneToMany } from 'typeorm';
 import { IsoClause } from './iso-clause.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('iso_standards')
-export class IsoStandard {
+export class IsoStandard extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -17,6 +18,9 @@ export class IsoStandard {
 
   @Column({ nullable: true })
   description: string;
+
+  @Column({ default: 'draft' })
+  status: string;
 
   @OneToMany(() => IsoClause, c => c.standard)
   clauses: IsoClause[];

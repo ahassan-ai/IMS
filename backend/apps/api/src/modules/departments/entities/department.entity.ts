@@ -1,8 +1,9 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('departments')
-export class Department {
+export class Department extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -13,7 +14,7 @@ export class Department {
   code: string;
 
   @Column({ type: 'uuid', nullable: true })
-  parentId: string;
+  parentId: string | null;
 
   @ManyToOne(() => Department, { nullable: true })
   @JoinColumn({ name: 'parentId' })
@@ -27,7 +28,7 @@ export class Department {
   manager: User;
 
   @Column({ type: 'uuid', nullable: true })
-  managerId: string;
+  managerId: string | null;
 
   @Column({ default: true })
   isActive: boolean;

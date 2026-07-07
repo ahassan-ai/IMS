@@ -48,10 +48,10 @@ export class CreateActivityLogDto {
   entityId: string;
 
   @IsOptional()
-  oldValues?: Record<string, any>;
+  oldValues?: Record<string, unknown>;
 
   @IsOptional()
-  newValues?: Record<string, any>;
+  newValues?: Record<string, unknown>;
 
   @IsOptional()
   @IsString()

@@ -1,14 +1,13 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { AuditProgram } from './audit-program.entity';
 import { Department } from '../../departments/entities/department.entity';
-import { IsoClause } from '../../iso-standards/entities/iso-clause.entity';
 
 @Entity('audit_program_schedules')
 export class AuditProgramSchedule {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => AuditProgram, ap => ap.schedules)
+  @ManyToOne(() => AuditProgram, ap => ap.schedules, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'programId' })
   program: AuditProgram;
 
@@ -18,19 +17,18 @@ export class AuditProgramSchedule {
   @Column()
   month: number;
 
-  @ManyToOne(() => Department)
+  @ManyToOne(() => Department, { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'departmentId' })
   department: Department;
 
   @Column({ type: 'uuid' })
   departmentId: string;
 
-  @ManyToOne(() => IsoClause)
-  @JoinColumn({ name: 'clauseId' })
-  clause: IsoClause;
+  @Column({ default: 'clause' })
+  criteriaType: string;
 
-  @Column({ type: 'uuid' })
-  clauseId: string;
+  @Column({ type: 'uuid', nullable: true })
+  criteriaId: string | null;
 
   @Column({ default: 'planned' })
   status: string;

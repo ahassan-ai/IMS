@@ -3,9 +3,10 @@ import { User } from '../../users/entities/user.entity';
 import { Finding } from '../../findings/entities/finding.entity';
 import { Ncr } from '../../ncrs/entities/ncr.entity';
 import { CapaRecord } from '../../capa/entities/capa-record.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('digital_signatures')
-export class DigitalSignature {
+export class DigitalSignature extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -48,7 +49,7 @@ export class DigitalSignature {
   @Column({ type: 'uuid', nullable: true })
   ncrId: string;
 
-  @ManyToOne(() => CapaRecord, { nullable: true })
+  @ManyToOne(() => CapaRecord, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'capaId' })
   capa: CapaRecord;
 

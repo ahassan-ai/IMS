@@ -1,10 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { Request, Response, NextFunction } from 'express';
 import request from 'supertest';
 import { FindingsController } from './findings.controller';
 import { FindingsService } from './findings.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { ResponseEnvelopeInterceptor } from '../../common/interceptors/response-envelope.interceptor';
 import { CorrelationIdMiddleware } from '../../common/middleware/correlation-id.middleware';
 
@@ -28,11 +30,13 @@ describe('FindingsController (integration)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
+      .overrideGuard(PermissionsGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = moduleFixture.createNestApplication();
     app.use(new CorrelationIdMiddleware().use.bind(new CorrelationIdMiddleware()));
-    app.use((req: any, _res: any, next: any) => { req.user = { id: 'test-user' }; next(); });
+    app.use((req: Request, _res: Response, next: NextFunction) => { req.user = { id: 'test-user' } as never; next(); });
     app.useGlobalInterceptors(new ResponseEnvelopeInterceptor(app.get(Reflector)));
     await app.init();
   });
@@ -120,7 +124,7 @@ describe('FindingsController (integration)', () => {
 
   describe('DELETE /findings/:id', () => {
     it('should delete a finding', () => {
-      findingsService.remove.mockResolvedValue({ deleted: true });
+      findingsService.remove.mockResolvedValue(undefined);
 
       return request(app.getHttpServer())
         .delete('/findings/1')

@@ -11,6 +11,7 @@ import { IsoStandard } from '../iso-standards/entities/iso-standard.entity';
 import { IsoClause } from '../iso-standards/entities/iso-clause.entity';
 import { User } from '../users/entities/user.entity';
 import { Audit } from '../audits/entities/audit.entity';
+import { AuditTrailModule } from '../audit-trail/audit-trail.module';
 
 @Module({
   imports: [
@@ -18,8 +19,10 @@ import { Audit } from '../audits/entities/audit.entity';
       ChecklistTemplate, ChecklistSection, ChecklistQuestion,
       ChecklistResponse, ChecklistEvidence, IsoStandard, IsoClause, User, Audit,
     ]),
+    AuditTrailModule,
   ],
   controllers: [ChecklistsController],
   providers: [ChecklistsService],
+  exports: [ChecklistsService],
 })
 export class ChecklistsModule {}

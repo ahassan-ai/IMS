@@ -7,6 +7,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Permissions } from '../../common/decorators/permissions.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { IntegrationsService } from './integrations.service';
 import {
   SyncErpDto,
@@ -16,25 +20,29 @@ import {
 
 @ApiTags('Integrations')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('integrations')
 export class IntegrationsController {
   constructor(private integrationsService: IntegrationsService) {}
 
   @Post('erp/sync')
+  @Permissions('integration', 'write')
   @ApiOperation({ summary: 'Sync data with ERP' })
   @ApiResponse({ status: 200, description: 'ERP sync completed' })
-  syncErp(@Body() dto: SyncErpDto) {
-    return this.integrationsService.sync(dto);
+  syncErp(@Body() dto: SyncErpDto, @CurrentUser('id') userId: string) {
+    return this.integrationsService.sync(dto, userId);
   }
 
   @Post('erp/config')
+  @Permissions('integration', 'write')
   @ApiOperation({ summary: 'Configure ERP integration' })
   @ApiResponse({ status: 200, description: 'ERP configuration saved' })
-  configureErp(@Body() dto: ConfigureErpDto) {
-    return this.integrationsService.configure(dto);
+  configureErp(@Body() dto: ConfigureErpDto, @CurrentUser('id') userId: string) {
+    return this.integrationsService.configure(dto, userId);
   }
 
   @Get('erp/config')
+  @Permissions('integration', 'read')
   @ApiOperation({ summary: 'Get ERP configuration' })
   @ApiResponse({ status: 200, description: 'ERP configuration retrieved' })
   getErpConfig() {
@@ -42,6 +50,7 @@ export class IntegrationsController {
   }
 
   @Get('erp/logs')
+  @Permissions('integration', 'read')
   @ApiOperation({ summary: 'Get ERP integration logs' })
   @ApiResponse({ status: 200, description: 'Integration logs retrieved' })
   getErpLogs(@Query() filter: IntegrationLogFilterDto) {

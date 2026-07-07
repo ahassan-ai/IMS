@@ -1,4 +1,6 @@
-import { IsString, IsOptional, IsBoolean } from 'class-validator';
+import { IsString, IsOptional, IsIn } from 'class-validator';
+
+export const IsoStandardStatuses = ['draft', 'published', 'active', 'archived', 'obsolete'] as const;
 
 export class CreateIsoStandardDto {
   @IsString()
@@ -15,6 +17,6 @@ export class CreateIsoStandardDto {
   description?: string;
 
   @IsOptional()
-  @IsBoolean()
-  isActive?: boolean;
+  @IsIn(IsoStandardStatuses)
+  status?: typeof IsoStandardStatuses[number];
 }

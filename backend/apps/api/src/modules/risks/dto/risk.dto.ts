@@ -111,6 +111,11 @@ export class UpdateRiskDto {
   @IsOptional()
   @IsIn(IMPACT_LEVELS)
   residualImpact?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  status?: string;
 }
 
 export class CreateOpportunityDto {

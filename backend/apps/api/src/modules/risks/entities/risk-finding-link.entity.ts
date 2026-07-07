@@ -7,7 +7,7 @@ export class RiskFindingLink {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Risk, r => r.findingLinks)
+  @ManyToOne(() => Risk, r => r.findingLinks, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'riskId' })
   risk: Risk;
 

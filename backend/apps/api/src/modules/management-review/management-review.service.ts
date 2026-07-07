@@ -1,9 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, SelectQueryBuilder } from 'typeorm';
 import { ManagementReview } from './entities/management-review.entity';
 import { ReviewInput } from './entities/review-input.entity';
 import { ReviewOutput } from './entities/review-output.entity';
+import { Ncr } from '../ncrs/entities/ncr.entity';
+import { Finding } from '../findings/entities/finding.entity';
+import { CapaRecord } from '../capa/entities/capa-record.entity';
+import { Risk } from '../risks/entities/risk.entity';
+import { PaginationDto, PaginatedResult } from '../../common/dto/pagination.dto';
+import { applySearch } from '../../common/utils/filter-builder';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 import {
   CreateManagementReviewDto,
   UpdateManagementReviewDto,
@@ -21,13 +29,14 @@ export class ManagementReviewService {
     @InjectRepository(ReviewOutput)
     private outputRepository: Repository<ReviewOutput>,
     private dataSource: DataSource,
+    private auditTrailService: AuditTrailService,
   ) {}
 
   private async generateReviewNumber(): Promise<string> {
     const lastReview = await this.reviewRepository
       .createQueryBuilder('r')
       .select('r.reviewNumber', 'reviewNumber')
-      .orderBy('r.reviewNumber', 'DESC')
+      .orderBy('r."reviewNumber"', 'DESC')
       .getRawOne();
 
     let nextSeq = 1;
@@ -38,72 +47,145 @@ export class ManagementReviewService {
     return `MR-${String(nextSeq).padStart(5, '0')}`;
   }
 
-  async create(dto: CreateManagementReviewDto): Promise<ManagementReview> {
+  async create(dto: CreateManagementReviewDto, userId?: string): Promise<ManagementReview> {
     const review = this.reviewRepository.create({
       ...dto,
       reviewNumber: await this.generateReviewNumber(),
       date: new Date(dto.date),
       nextReviewDate: dto.nextReviewDate ? new Date(dto.nextReviewDate) : null,
     });
-    return this.reviewRepository.save(review);
+    const saved = await this.reviewRepository.save(review);
+
+    await this.auditTrailService.log({
+      entityType: 'management_review',
+      entityId: saved.id,
+      action: 'management_review.created',
+      metadata: { reviewNumber: saved.reviewNumber, title: saved.title },
+      userId,
+    });
+
+    return saved;
   }
 
-  async findAll(): Promise<ManagementReview[]> {
-    return this.reviewRepository.find({
-      relations: ['conductedBy'],
-      order: { date: 'DESC' },
-    });
+  async findAll(paginationDto?: PaginationDto) {
+    const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const, search } = paginationDto || {};
+    const qb: SelectQueryBuilder<ManagementReview> = this.reviewRepository.createQueryBuilder('review')
+      .leftJoinAndSelect('review.conductedBy', 'conductedBy');
+
+    applySearch(qb, search, ['review.title', 'review.reviewNumber']);
+    if (sortBy) {
+      qb.orderBy(`review.${sortBy}`, sortOrder);
+    } else {
+      qb.orderBy('review.date', 'DESC');
+    }
+    qb.skip((page - 1) * limit).take(Math.min(limit, 100));
+
+    const [data, total] = await qb.getManyAndCount();
+    return PaginatedResult.from(data, total, page, limit);
   }
 
   async findOne(id: string): Promise<ManagementReview> {
     const review = await this.reviewRepository.findOne({
       where: { id },
-      relations: ['conductedBy', 'inputs', 'outputs', 'outputs.responsiblePerson'],
+      relations: {
+    conductedBy: true,
+    inputs: true,
+    outputs: {
+                                            responsiblePerson: true
+    }
+},
     });
     if (!review) throw new NotFoundException(`Management review ${id} not found`);
     return review;
   }
 
-  async update(id: string, dto: UpdateManagementReviewDto): Promise<ManagementReview> {
+  async update(id: string, dto: UpdateManagementReviewDto, userId?: string): Promise<ManagementReview> {
     const review = await this.findOne(id);
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (review as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(review, dto);
     if (dto.date) review.date = new Date(dto.date);
     if (dto.nextReviewDate) review.nextReviewDate = new Date(dto.nextReviewDate);
-    return this.reviewRepository.save(review);
-  }
+    const saved = await this.reviewRepository.save(review);
 
-  async remove(id: string): Promise<void> {
-    const review = await this.findOne(id);
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    try {
-      await queryRunner.manager.delete(ReviewOutput, { reviewId: id });
-      await queryRunner.manager.delete(ReviewInput, { reviewId: id });
-      await queryRunner.manager.remove(review);
-      await queryRunner.commitTransaction();
-    } catch (err) {
-      await queryRunner.rollbackTransaction();
-      throw err;
-    } finally {
-      await queryRunner.release();
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'management_review',
+        entityId: id,
+        action: 'management_review.updated',
+        changes,
+        metadata: { reviewNumber: review.reviewNumber },
+        userId,
+      });
     }
+
+    return saved;
   }
 
-  async addInput(reviewId: string, dto: AddReviewInputDto): Promise<ReviewInput> {
-    await this.findOne(reviewId);
+  async remove(id: string, userId?: string): Promise<void> {
+    const review = await this.findOne(id);
+    await this.reviewRepository.update(id, {
+      deletedAt: new Date(),
+      deletedBy: userId,
+    });
+
+    await this.auditTrailService.log({
+      entityType: 'management_review',
+      entityId: id,
+      action: 'management_review.deleted',
+      metadata: { reviewNumber: review.reviewNumber, title: review.title },
+      userId,
+    });
+  }
+
+  async duplicate(id: string, name?: string): Promise<ManagementReview> {
+    return duplicateEntity(this.reviewRepository, id, (clone) => {
+      if (name) clone.title = name;
+      delete clone.reviewNumber;
+      return clone;
+    });
+  }
+
+  async addInput(reviewId: string, dto: AddReviewInputDto, userId?: string): Promise<ReviewInput> {
+    const review = await this.findOne(reviewId);
     const input = this.inputRepository.create({ reviewId, ...dto });
-    return this.inputRepository.save(input);
+    const saved = await this.inputRepository.save(input);
+
+    await this.auditTrailService.log({
+      entityType: 'management_review',
+      entityId: reviewId,
+      action: 'management_review.input.added',
+      changes: { inputType: dto.inputType, title: dto.title },
+      metadata: { reviewNumber: review.reviewNumber },
+      userId,
+    });
+
+    return saved;
   }
 
-  async addOutput(reviewId: string, dto: AddReviewOutputDto): Promise<ReviewOutput> {
-    await this.findOne(reviewId);
+  async addOutput(reviewId: string, dto: AddReviewOutputDto, userId?: string): Promise<ReviewOutput> {
+    const review = await this.findOne(reviewId);
     const output = this.outputRepository.create({
       reviewId,
       ...dto,
       dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
     });
-    return this.outputRepository.save(output);
+    const saved = await this.outputRepository.save(output);
+
+    await this.auditTrailService.log({
+      entityType: 'management_review',
+      entityId: reviewId,
+      action: 'management_review.output.added',
+      changes: { outputType: dto.outputType, title: dto.title },
+      metadata: { reviewNumber: review.reviewNumber },
+      userId,
+    });
+
+    return saved;
   }
 
   async generateInputs(reviewId: string): Promise<ReviewInput[]> {
@@ -131,7 +213,7 @@ export class ManagementReviewService {
       [new Date(new Date().getFullYear(), 0, 1)],
     );
     const ncrSummary = ncrs
-      .map((n: any) => `NCR: ${n.description?.substring(0, 100)} (${n.status}, Risk: ${n.riskLevel})`)
+      .map((n: Ncr) => `NCR: ${n.description?.substring(0, 100)} (${n.status}, Risk: ${n.riskLevel})`)
       .join('\n');
     if (ncrs.length > 0) {
       const inp = this.inputRepository.create({
@@ -150,7 +232,7 @@ export class ManagementReviewService {
       [new Date(new Date().getFullYear(), 0, 1)],
     );
     const findingSummary = findings
-      .map((f: any) => `Finding: ${f.description?.substring(0, 100)} (${f.status}, Severity: ${f.severity})`)
+      .map((f: Finding) => `Finding: ${f.description?.substring(0, 100)} (${f.status}, Severity: ${f.severity})`)
       .join('\n');
     if (findings.length > 0) {
       const inp = this.inputRepository.create({
@@ -173,7 +255,7 @@ export class ManagementReviewService {
         reviewId,
         inputType: 'capa',
         title: `CAPAs (${capas.length} total)`,
-        description: `CAPA records this period: ${capas.map((c: any) => c.title).join(', ')}`,
+        description: `CAPA records this period: ${capas.map((c: CapaRecord) => c.title).join(', ')}`,
         sourceType: 'capa',
         dataSummary: JSON.stringify(capas),
       });
@@ -189,7 +271,7 @@ export class ManagementReviewService {
         reviewId,
         inputType: 'risk_assessment',
         title: `Risk Assessment (${risks.length} risks)`,
-        description: `Risks identified: ${risks.map((r: any) => `${r.title} (${r.riskLevel})`).join(', ')}`,
+        description: `Risks identified: ${risks.map((r: Risk) => `${r.title} (${r.riskLevel})`).join(', ')}`,
         sourceType: 'risk',
         dataSummary: JSON.stringify(risks),
       });
@@ -200,7 +282,7 @@ export class ManagementReviewService {
       `SELECT id, name FROM departments WHERE "isActive" = true`,
     );
     for (const dept of departments) {
-      const deptFindings = findings.filter((f: any) => f.departmentId === dept.id);
+      const deptFindings = findings.filter((f: Finding) => f.departmentId === dept.id);
       const inp = this.inputRepository.create({
         reviewId,
         inputType: 'department_performance',

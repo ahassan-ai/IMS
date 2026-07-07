@@ -1,8 +1,9 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('opportunities')
-export class Opportunity {
+export class Opportunity extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

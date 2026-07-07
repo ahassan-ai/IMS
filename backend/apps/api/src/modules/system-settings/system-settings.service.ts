@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SystemSetting } from './entities/system-setting.entity';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 
 export interface SystemSettingsDto {
   data_retention_days: number;
@@ -52,6 +53,8 @@ export class SystemSettingsService {
   constructor(
     @InjectRepository(SystemSetting)
     private settingsRepository: Repository<SystemSetting>,
+    @Inject(forwardRef(() => AuditTrailService))
+    private auditTrailService: AuditTrailService,
   ) {}
 
   async ensureDefaults(): Promise<void> {
@@ -106,14 +109,15 @@ export class SystemSettingsService {
       smtp_host: raw.smtp_host || '',
       smtp_port: raw.smtp_port || '587',
       smtp_user: raw.smtp_user || '',
-      smtp_pass: raw.smtp_pass || '',
+      smtp_pass: raw.smtp_pass ? '********' : '',
       smtp_from: raw.smtp_from || 'noreply@ims-system.com',
     };
   }
 
-  async update(updates: Record<string, string>): Promise<Record<string, string>> {
+  async update(updates: Record<string, string>, userId?: string): Promise<Record<string, string>> {
     for (const [key, value] of Object.entries(updates)) {
       if (!(key in ALL_DEFAULTS)) continue;
+      if (SETTING_TYPES[key] === 'password' && value === '********') continue;
       let setting = await this.settingsRepository.findOne({ where: { key } });
       if (setting) {
         setting.value = value;
@@ -126,6 +130,15 @@ export class SystemSettingsService {
       }
       await this.settingsRepository.save(setting);
     }
+
+    await this.auditTrailService.log({
+      entityType: 'system_settings',
+      entityId: 'global',
+      action: 'system_settings.updated',
+      changes: updates,
+      userId,
+    });
+
     return this.getAll();
   }
 }

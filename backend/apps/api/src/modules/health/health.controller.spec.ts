@@ -1,61 +1,71 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HealthController } from './health.controller';
-import { DataSource } from 'typeorm';
-import Redis from 'ioredis';
+import { HealthService } from './health.service';
 
 describe('HealthController', () => {
   let controller: HealthController;
-  let dataSource: DataSource;
-  let redis: Redis;
+  let service: HealthService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HealthController],
       providers: [
         {
-          provide: DataSource,
+          provide: HealthService,
           useValue: {
-            query: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
-          },
-        },
-        {
-          provide: 'REDIS_CLIENT',
-          useValue: {
-            ping: jest.fn().mockResolvedValue('PONG'),
+            check: jest.fn(),
+            liveness: jest.fn().mockReturnValue({ status: 'ok', timestamp: expect.any(String) }),
           },
         },
       ],
     }).compile();
 
     controller = module.get<HealthController>(HealthController);
-    dataSource = module.get<DataSource>(DataSource);
-    redis = module.get('REDIS_CLIENT');
+    service = module.get<HealthService>(HealthService);
   });
 
   it('should return ok for liveness', () => {
+    jest.spyOn(service, 'liveness').mockReturnValue({ status: 'ok', timestamp: new Date().toISOString() });
     const result = controller.liveness();
     expect(result.status).toBe('ok');
     expect(result.timestamp).toBeDefined();
   });
 
   it('should return ok for health check when database is up', async () => {
+    jest.spyOn(service, 'check').mockResolvedValue({
+      status: 'ok',
+      responseTimeMs: 10,
+      checks: { database: { status: 'up', responseTimeMs: 5 }, redis: { status: 'up', responseTimeMs: 5 } },
+      timestamp: new Date().toISOString(),
+    });
     const result = await controller.check();
     expect(result.status).toBe('ok');
     expect(result.checks.database.status).toBe('up');
     expect(result.checks.redis.status).toBe('up');
-    expect(dataSource.query).toHaveBeenCalledWith('SELECT 1');
   });
 
-  it('should return error for health check when database is down', async () => {
-    jest.spyOn(dataSource, 'query').mockRejectedValueOnce(new Error('Connection refused'));
-    const result = await controller.check();
-    expect(result.status).toBe('error');
-    expect(result.checks.database.status).toBe('down');
-    expect(result.checks.redis).toBeUndefined();
+  it('should throw 503 for health check when database is down', async () => {
+    jest.spyOn(service, 'check').mockResolvedValue({
+      status: 'error',
+      responseTimeMs: 5,
+      checks: { database: { status: 'down', responseTimeMs: 5 } },
+    });
+    await expect(controller.check()).rejects.toThrow();
+    try {
+      await controller.check();
+    } catch (e: any) {
+      expect(e.getStatus()).toBe(503);
+      expect(e.getResponse().status).toBe('error');
+      expect(e.getResponse().checks.database.status).toBe('down');
+    }
   });
 
   it('should return redis down when redis fails', async () => {
-    jest.spyOn(redis, 'ping').mockRejectedValueOnce(new Error('Timeout'));
+    jest.spyOn(service, 'check').mockResolvedValue({
+      status: 'ok',
+      responseTimeMs: 10,
+      checks: { database: { status: 'up', responseTimeMs: 5 }, redis: { status: 'down', responseTimeMs: 5 } },
+    });
     const result = await controller.check();
     expect(result.status).toBe('ok');
     expect(result.checks.database.status).toBe('up');
@@ -66,8 +76,17 @@ describe('HealthController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HealthController],
       providers: [
-        { provide: DataSource, useValue: { query: jest.fn().mockResolvedValue([{ '?column?': 1 }]) } },
-        { provide: 'REDIS_CLIENT', useValue: undefined },
+        {
+          provide: HealthService,
+          useValue: {
+            check: jest.fn().mockResolvedValue({
+              status: 'ok',
+              responseTimeMs: 5,
+              checks: { database: { status: 'up', responseTimeMs: 5 } },
+            }),
+            liveness: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

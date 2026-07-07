@@ -2,13 +2,14 @@ import { Exclude } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { ChecklistResponse } from './checklist-response.entity';
 import { User } from '../../users/entities/user.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('checklist_evidence')
-export class ChecklistEvidence {
+export class ChecklistEvidence extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => ChecklistResponse, r => r.evidence)
+  @ManyToOne(() => ChecklistResponse, r => r.evidence, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'responseId' })
   response: ChecklistResponse;
 

@@ -6,6 +6,7 @@ import { User } from '../../users/entities/user.entity';
 import { Document } from '../../documents/entities/document.entity';
 import { Ncr } from '../../ncrs/entities/ncr.entity';
 import { DigitalSignature } from '../../digital-signatures/entities/digital-signature.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('findings')
 @Index(['status'])
@@ -13,14 +14,14 @@ import { DigitalSignature } from '../../digital-signatures/entities/digital-sign
 @Index(['findingNumber'])
 @Index(['auditId'])
 @Index(['createdAt'])
-export class Finding {
+export class Finding extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ unique: true })
   findingNumber: string;
 
-  @ManyToOne(() => Audit, a => a.findings)
+  @ManyToOne(() => Audit, a => a.findings, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'auditId' })
   audit: Audit;
 

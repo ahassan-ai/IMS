@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
+import { WhatsAppService } from '../whatsapp/whatsapp.service';
 
 export interface NotificationJobData {
   userId: string;
@@ -20,6 +21,7 @@ export class NotificationProcessor {
   constructor(
     private mailService: MailService,
     private usersService: UsersService,
+    private whatsappService: WhatsAppService,
   ) {}
 
   @Process('send')
@@ -27,9 +29,10 @@ export class NotificationProcessor {
     const { userId, title, message, channel } = job.data;
     this.logger.log(`Processing notification job ${job.id} for user ${userId} via ${channel}`);
 
-    if (channel === 'email') {
-      try {
-        const user = await this.usersService.findOne(userId);
+    try {
+      const user = await this.usersService.findOne(userId);
+
+      if (channel === 'email') {
         await this.mailService.sendTemplateMail(user.email, title, {
           title,
           message,
@@ -38,10 +41,24 @@ export class NotificationProcessor {
           recipientName: `${user.firstName} ${user.lastName}`.trim() || user.email,
         });
         this.logger.log(`Email notification sent to ${user.email}`);
-      } catch (error) {
-        this.logger.error(`Failed to send email notification: ${error.message}`);
-        throw error;
       }
+
+      if (channel === 'whatsapp') {
+        const phone = user.phone;
+        if (!phone) {
+          this.logger.warn(`User ${userId} has no phone number for WhatsApp`);
+          return;
+        }
+        const sent = await this.whatsappService.sendMessage(phone, `${title}\n\n${message}`);
+        if (sent) {
+          this.logger.log(`WhatsApp notification sent to ${phone}`);
+        } else {
+          this.logger.warn(`Failed to send WhatsApp notification to ${phone}`);
+        }
+      }
+    } catch (error: any) {
+      this.logger.error(`Failed to send ${channel} notification to user ${userId}: ${error.message}`);
+      throw error;
     }
   }
 }

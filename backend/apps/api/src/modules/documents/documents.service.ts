@@ -5,32 +5,28 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository, ILike } from 'typeorm';
+import { Repository } from 'typeorm';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Document } from './entities/document.entity';
 import { DocumentVersion } from './entities/document-version.entity';
 import { DocumentAuditLink } from './entities/document-audit-link.entity';
-import { DocumentDistribution } from './entities/document-distribution.entity';
 import { Attachment } from '../attachments/entities/attachment.entity';
-import { User } from '../users/entities/user.entity';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { PaginationDto, PaginatedResult } from '../../common/dto/pagination.dto';
 import {
   CreateDocumentDto,
   UpdateDocumentDto,
-  AddVersionDto,
-  CreateLinkDto,
   UpdateDocumentStatusDto,
-  CreateDistributionDto,
   DocumentRegistersQueryDto,
   DocumentStatus,
 } from './dto/document.dto';
-import { AttachmentsService } from '../attachments/attachments.service';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { duplicateEntity } from '../../common/utils/duplicate-entity';
+import { AuditTrailService } from '../audit-trail/audit-trail.service';
 
 @Injectable()
 export class DocumentsService {
-  private readonly statusFlow = {
+  private readonly statusFlow: Record<string, string> = {
     draft: 'review',
     review: 'approved',
     approved: 'published',
@@ -44,21 +40,17 @@ export class DocumentsService {
     private versionRepository: Repository<DocumentVersion>,
     @InjectRepository(DocumentAuditLink)
     private linkRepository: Repository<DocumentAuditLink>,
-    @InjectRepository(DocumentDistribution)
-    private distributionRepository: Repository<DocumentDistribution>,
     @InjectRepository(Attachment)
     private attachmentRepository: Repository<Attachment>,
-    @InjectRepository(User)
-    private userRepository: Repository<User>,
-    private attachmentsService: AttachmentsService,
     private approvalsService: ApprovalsService,
+    private auditTrailService: AuditTrailService,
   ) {}
 
   private async generateDocumentNumber(): Promise<string> {
     const lastDoc = await this.documentRepository
       .createQueryBuilder('d')
       .select('d.documentNumber', 'documentNumber')
-      .orderBy('d.documentNumber', 'DESC')
+      .orderBy('d."documentNumber"', 'DESC')
       .getRawOne();
 
     let nextSeq = 1;
@@ -69,7 +61,7 @@ export class DocumentsService {
     return `DOC-${String(nextSeq).padStart(5, '0')}`;
   }
 
-  async create(dto: CreateDocumentDto): Promise<Document> {
+  async create(dto: CreateDocumentDto, userId?: string): Promise<Document> {
     const { approverIds, ...rest } = dto;
     const doc = this.documentRepository.create({
       ...rest,
@@ -90,37 +82,56 @@ export class DocumentsService {
 
     if (approverIds?.length) {
       await Promise.all(
-        approverIds.map((userId) =>
+        approverIds.map((id) =>
           this.approvalsService.create({
             approvalType: 'document_review',
             sourceType: 'document',
             sourceId: saved.id,
             requestedById: dto.ownerId,
-            approvedById: userId,
+            approvedById: id,
           }),
         ),
       );
     }
+
+    await this.auditTrailService.log({
+      entityType: 'document',
+      entityId: saved.id,
+      action: 'document.created',
+      metadata: { documentNumber: saved.documentNumber, title: saved.title },
+      userId,
+    });
 
     return saved;
   }
 
   async findAll(paginationDto?: PaginationDto) {
     const { page = 1, limit = 10, sortBy, sortOrder = 'DESC' as const } = paginationDto || {};
-    const order: any = sortBy ? { [sortBy]: sortOrder } : { createdAt: 'DESC' };
+    const order: Record<string, unknown> = sortBy ? { [sortBy]: sortOrder } : { createdAt: 'DESC' };
     const [data, total] = await this.documentRepository.findAndCount({
-      relations: ['department', 'owner', 'versions'],
+      relations: {
+    department: true,
+    owner: true,
+    versions: true
+},
       order,
       skip: (page - 1) * limit,
       take: limit,
     });
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return PaginatedResult.from(data, total, page, limit);
   }
 
   async findOne(id: string): Promise<Document> {
     const doc = await this.documentRepository.findOne({
       where: { id },
-      relations: ['department', 'owner', 'versions', 'versions.createdBy', 'auditLinks'],
+      relations: {
+    department: true,
+    owner: true,
+    versions: {
+                                            createdBy: true
+    },
+    auditLinks: true
+},
     });
     if (!doc) throw new NotFoundException(`Document ${id} not found`);
     return doc;
@@ -162,22 +173,51 @@ export class DocumentsService {
     };
   }
 
-  async update(id: string, dto: UpdateDocumentDto): Promise<Document> {
+  async update(id: string, dto: UpdateDocumentDto, userId?: string): Promise<Document> {
     const doc = await this.findOne(id);
+    const changes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined && (doc as any)[key] !== value) {
+        changes[key] = value;
+      }
+    }
     Object.assign(doc, dto);
-    return this.documentRepository.save(doc);
+    const saved = await this.documentRepository.save(doc);
+
+    if (Object.keys(changes).length > 0) {
+      await this.auditTrailService.log({
+        entityType: 'document',
+        entityId: id,
+        action: 'document.updated',
+        changes,
+        metadata: { documentNumber: doc.documentNumber },
+        userId,
+      });
+    }
+
+    return saved;
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, userId?: string): Promise<void> {
     const doc = await this.findOne(id);
-    await this.linkRepository.delete({ documentId: id });
-    await this.versionRepository.delete({ documentId: id });
-    await this.documentRepository.remove(doc);
+    await this.documentRepository.update(id, {
+      deletedAt: new Date(),
+      deletedBy: userId,
+    });
+
+    await this.auditTrailService.log({
+      entityType: 'document',
+      entityId: id,
+      action: 'document.deleted',
+      metadata: { documentNumber: doc.documentNumber, title: doc.title },
+      userId,
+    });
   }
 
   async updateStatus(
     id: string,
     dto: UpdateDocumentStatusDto,
+    userId?: string,
   ): Promise<Document> {
     const doc = await this.findOne(id);
     const allowedNext = this.statusFlow[doc.status];
@@ -198,7 +238,18 @@ export class DocumentsService {
     } else {
       doc.status = dto.status;
     }
-    return this.documentRepository.save(doc);
+    const saved = await this.documentRepository.save(doc);
+
+    await this.auditTrailService.log({
+      entityType: 'document',
+      entityId: id,
+      action: 'document.status.updated',
+      changes: { from: doc.status, to: dto.status },
+      metadata: { documentNumber: doc.documentNumber },
+      userId,
+    });
+
+    return saved;
   }
 
   async submitForReview(id: string, requestedById: string): Promise<Document> {
@@ -243,131 +294,69 @@ export class DocumentsService {
     );
   }
 
-  async addVersion(id: string, dto: AddVersionDto, file?: Express.Multer.File): Promise<DocumentVersion> {
-    const doc = await this.findOne(id);
-    let filePath = '';
-    if (file) {
-      const attachment = await this.attachmentsService.upload(file, {
-        sourceType: 'document_version',
-        sourceId: id,
-        uploadedById: dto.createdById,
-      });
-      filePath = attachment.filePath || '';
-    }
-    const version = this.versionRepository.create({
-      documentId: id,
-      versionNumber: doc.currentVersion + 1,
-      filePath,
-      changeSummary: dto.changeSummary,
-      createdById: dto.createdById,
+  async duplicate(id: string, name?: string): Promise<Document> {
+    return duplicateEntity(this.documentRepository, id, (clone) => {
+      if (name) clone.title = name;
+      delete clone.documentNumber;
+      clone.status = DocumentStatus.DRAFT;
+      clone.currentVersion = 1;
+      return clone;
     });
-    const saved = await this.versionRepository.save(version);
-    doc.currentVersion = doc.currentVersion + 1;
-    await this.documentRepository.save(doc);
-    return saved;
-  }
-
-  async getVersions(id: string): Promise<DocumentVersion[]> {
-    await this.findOne(id);
-    return this.versionRepository.find({
-      where: { documentId: id },
-      order: { versionNumber: 'DESC' },
-      relations: ['createdBy'],
-    });
-  }
-
-  async getLinks(id: string): Promise<DocumentAuditLink[]> {
-    await this.findOne(id);
-    return this.linkRepository.find({ where: { documentId: id } });
-  }
-
-  async createLink(id: string, dto: CreateLinkDto): Promise<DocumentAuditLink> {
-    await this.findOne(id);
-    const link = this.linkRepository.create({
-      documentId: id,
-      sourceType: dto.sourceType,
-      sourceId: dto.sourceId,
-    });
-    return this.linkRepository.save(link);
-  }
-
-  async removeLink(id: string): Promise<void> {
-    const link = await this.linkRepository.findOne({ where: { id } });
-    if (!link) throw new NotFoundException(`Link ${id} not found`);
-    await this.linkRepository.remove(link);
   }
 
   async getInventoryRegister(query: DocumentRegistersQueryDto) {
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (query.type) where.type = query.type;
     if (query.status) where.status = query.status;
     return this.documentRepository.find({
       where,
-      relations: ['department', 'owner'],
+      relations: {
+    department: true,
+    owner: true
+},
       order: { documentNumber: 'ASC' },
     });
   }
 
   async getFormsRegister(query: DocumentRegistersQueryDto) {
-    const where: any = { type: 'form' };
+    const where: Record<string, unknown> = { type: 'form' };
     if (query.status) where.status = query.status;
     return this.documentRepository.find({
       where,
-      relations: ['department', 'owner'],
+      relations: {
+    department: true,
+    owner: true
+},
       order: { documentNumber: 'ASC' },
     });
   }
 
   async getRetentionRegister(query: DocumentRegistersQueryDto) {
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (query.type) where.type = query.type;
     if (query.status) where.status = query.status;
     return this.documentRepository.find({
       where,
-      relations: ['department', 'owner'],
+      relations: {
+    department: true,
+    owner: true
+},
       order: { retentionPeriod: 'ASC', documentNumber: 'ASC' },
     });
   }
 
   async getDistributionRegister(query: DocumentRegistersQueryDto) {
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (query.type) where.type = query.type;
     return this.documentRepository.find({
       where,
-      relations: ['department', 'owner', 'versions'],
+      relations: {
+    department: true,
+    owner: true,
+    versions: true
+},
       order: { documentNumber: 'ASC' },
     });
   }
 
-  async recordDistribution(dto: CreateDistributionDto): Promise<DocumentDistribution> {
-    const document = await this.findOne(dto.documentId);
-    const recipient = await this.userRepository.findOne({ where: { id: dto.recipientId } });
-    if (!recipient) throw new NotFoundException('Recipient not found');
-
-    const distribution = this.distributionRepository.create({
-      documentId: dto.documentId,
-      recipientId: dto.recipientId,
-      distributedVersion: dto.distributedVersion || document.currentVersion,
-      notes: dto.notes,
-    });
-    return this.distributionRepository.save(distribution);
-  }
-
-  async acknowledgeDistribution(id: string): Promise<DocumentDistribution> {
-    const distribution = await this.distributionRepository.findOne({ where: { id } });
-    if (!distribution) throw new NotFoundException('Distribution record not found');
-    distribution.acknowledged = true;
-    distribution.acknowledgedAt = new Date();
-    return this.distributionRepository.save(distribution);
-  }
-
-  async getDistributions(documentId?: string): Promise<DocumentDistribution[]> {
-    const where: any = {};
-    if (documentId) where.documentId = documentId;
-    return this.distributionRepository.find({
-      where,
-      relations: ['document', 'recipient'],
-      order: { distributedAt: 'DESC' },
-    });
-  }
 }

@@ -25,14 +25,14 @@ export interface ResponseEnvelope<T = unknown> {
 
 @Injectable()
 export class ResponseEnvelopeInterceptor<T>
-  implements NestInterceptor<T, ResponseEnvelope<T>>
+  implements NestInterceptor<T, any>
 {
   constructor(private readonly reflector: Reflector) {}
 
   intercept(
     context: ExecutionContext,
     next: CallHandler,
-  ): Observable<ResponseEnvelope<T>> {
+  ): Observable<any> {
     const skipEnvelope =
       this.reflector.getAllAndOverride<boolean>(SKIP_ENVELOPE_KEY, [
         context.getHandler(),
@@ -52,7 +52,7 @@ export class ResponseEnvelopeInterceptor<T>
             success: true,
             data: null,
             message: 'OK',
-            meta: { timestamp: new Date().toISOString(), requestId: (request as any).correlationId || '' },
+            meta: { timestamp: new Date().toISOString(), requestId: request.correlationId || '' },
           };
         }
 
@@ -63,21 +63,21 @@ export class ResponseEnvelopeInterceptor<T>
             message: 'OK',
             meta: {
               timestamp: new Date().toISOString(),
-              requestId: (request as any).correlationId || '',
+              requestId: request.correlationId || '',
               total: data.length,
             },
           };
         }
 
         if (typeof data === 'object' && 'meta' in data && 'data' in data) {
-          const paginated = data as any;
+          const paginated = data as { data: unknown; message?: string; meta?: Record<string, unknown> };
           return {
             success: true,
             data: paginated.data,
             message: paginated.message || 'OK',
             meta: {
               timestamp: new Date().toISOString(),
-              requestId: (request as any).correlationId || '',
+              requestId: request.correlationId || '',
               ...paginated.meta,
             },
           };
@@ -87,7 +87,7 @@ export class ResponseEnvelopeInterceptor<T>
           success: true,
           data: data as T,
           message: 'OK',
-          meta: { timestamp: new Date().toISOString(), requestId: (request as any).correlationId || '' },
+          meta: { timestamp: new Date().toISOString(), requestId: request.correlationId || '' },
         };
       }),
     );

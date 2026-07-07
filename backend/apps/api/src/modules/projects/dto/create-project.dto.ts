@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsDateString, IsUUID, IsIn } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateProjectDto {
@@ -11,11 +11,11 @@ export class CreateProjectDto {
   code: string;
 
   @ApiProperty()
-  @IsString()
+  @IsUUID()
   siteId: string;
 
   @ApiProperty()
-  @IsString()
+  @IsUUID()
   departmentId: string;
 
   @ApiPropertyOptional()
@@ -31,5 +31,6 @@ export class CreateProjectDto {
   @ApiPropertyOptional({ default: 'active' })
   @IsOptional()
   @IsString()
+  @IsIn(['active', 'inactive', 'completed', 'cancelled'])
   status?: string;
 }

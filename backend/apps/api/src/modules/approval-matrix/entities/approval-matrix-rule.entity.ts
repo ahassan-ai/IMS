@@ -1,8 +1,9 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { ApprovalMatrix } from './approval-matrix.entity';
+import { SoftDeleteMixin } from '../../../common/utils/soft-delete.mixin';
 
 @Entity('approval_matrix_rules')
-export class ApprovalMatrixRule {
+export class ApprovalMatrixRule extends SoftDeleteMixin {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
