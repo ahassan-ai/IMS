@@ -36,3 +36,13 @@ echo "Restoring from $BACKUP_FILE..."
 psql --host "$DB_HOST" --port "$DB_PORT" --username "$DB_USER" --dbname "$DB_NAME" --file "$BACKUP_FILE"
 
 echo "Restore completed successfully!"
+
+# Update certificate statuses: mark active certs with past expiry as expired
+echo "Updating certificate statuses..."
+psql --host "$DB_HOST" --port "$DB_PORT" --username "$DB_USER" --dbname "$DB_NAME" -c 'UPDATE "organization_certificates" SET "status" = '\''expired'\'' WHERE "status" = '\''active'\'' AND "expiryDate" IS NOT NULL AND "expiryDate" < CURRENT_DATE;'
+
+if [ $? -eq 0 ]; then
+    echo "Certificate statuses updated successfully!"
+else
+    echo "Warning: Failed to update certificate statuses"
+fi

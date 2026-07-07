@@ -2,10 +2,15 @@ const { Client } = require("pg");
 const bcrypt = require("bcryptjs");
 
 async function seedAdmin() {
-  const c = new Client({ host: "localhost", port: 5432, user: "postgres", database: "ims_db" });
+  const dbPassword = process.env.DB_PASSWORD;
+  if (!dbPassword) { console.error('FATAL: DB_PASSWORD environment variable is required'); process.exit(1); }
+  const seedPwd = process.env.SEED_DEMO_PASSWORD;
+  if (!seedPwd || seedPwd.length < 8) { console.error('FATAL: SEED_DEMO_PASSWORD environment variable is required (min 8 chars)'); process.exit(1); }
+
+  const c = new Client({ host: process.env.DB_HOST || 'localhost', port: parseInt(process.env.DB_PORT || '5432'), user: process.env.DB_USERNAME || 'postgres', password: dbPassword, database: process.env.DB_DATABASE || 'ims_db' });
   await c.connect();
 
-  const hash = await bcrypt.hash("Admin@123", 12);
+  const hash = await bcrypt.hash(seedPwd, 12);
   const depts = await c.query("SELECT id FROM departments LIMIT 1");
   const deptId = depts.rows[0]?.id;
 

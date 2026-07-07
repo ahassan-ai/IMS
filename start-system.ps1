@@ -12,41 +12,65 @@ $env:DB_USERNAME = "postgres"
 $env:DB_PASSWORD = "P@ssw0rd123"
 $env:DB_DATABASE = "ims_db"
 $env:CORS_ORIGINS = "http://localhost:5173"
-$env:REDIS_URL = "redis://localhost:6379"
+# Redis disabled — Throttler will use in-memory storage
+# $env:REDIS_URL = "redis://localhost:6379"
 
 $backendDir = "D:\Systems\ISO Systems\ims-platform\backend"
 $frontendDir = "D:\Systems\ISO Systems\ims-platform\frontend"
+$backendMain = "$backendDir\dist\apps\api\apps\api\src\main.js"
+
+# Check if build exists
+if (-not (Test-Path $backendMain)) {
+    Write-Host "  [WARN] Backend build not found at: $backendMain" -ForegroundColor Yellow
+    Write-Host "  [INFO] Run 'npm run build' in the backend directory first" -ForegroundColor Yellow
+    $fallbackMain = "$backendDir\dist\apps\api\main.js"
+    if (Test-Path $fallbackMain) {
+        Write-Host "  [INFO] Trying fallback path: $fallbackMain" -ForegroundColor Yellow
+        $backendMain = $fallbackMain
+    }
+}
 
 # Kill any existing processes on ports 3000 and 5173
 foreach ($port in @(3000, 5173)) {
     $pids = (netstat -ano | Select-String ":$port\s" | ForEach-Object { ($_ -split '\s+')[-1] } | Sort-Object -Unique)
-    foreach ($pid in $pids) {
-        if ($pid -and $pid -ne '0') {
-            try { Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue } catch {}
+    foreach ($procId in $pids) {
+        if ($procId -and $procId -ne '0') {
+            try { Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue } catch {}
         }
     }
 }
-Start-Sleep -Seconds 1
+Start-Sleep -Seconds 2
 
-# Start Backend
+# Start Backend with retry logic for EADDRINUSE
 Write-Host "Starting Backend (port 3000)..." -ForegroundColor Yellow
-$backend = Start-Process -FilePath "node" -ArgumentList @("`"$backendDir\dist\apps\api\main.js`"") -WorkingDirectory $backendDir -PassThru -NoNewWindow -RedirectStandardOutput "$backendDir\backend.log" -RedirectStandardError "$backendDir\backend-error.log"
-Start-Sleep -Seconds 6
+$backend = Start-Process -FilePath "node" -ArgumentList @('"' + $backendMain + '"') -WorkingDirectory $backendDir -PassThru -NoNewWindow -RedirectStandardOutput "$backendDir\backend.log" -RedirectStandardError "$backendDir\backend-error.log"
+Start-Sleep -Seconds 8
 
-$testPort = New-Object System.Net.Sockets.TcpClient
-try {
-    $testPort.Connect("localhost", 3000)
-    $testPort.Close()
-    Write-Host "  [OK] Backend running on http://localhost:3000" -ForegroundColor Green
-    Write-Host "  [OK] Swagger docs at http://localhost:3000/api/docs" -ForegroundColor Green
-} catch {
-    Write-Host "  [FAIL] Backend failed to start (check backend-error.log)" -ForegroundColor Red
-}
+$retries = 0
+$maxRetries = 3
+do {
+    $testPort = New-Object System.Net.Sockets.TcpClient
+    try {
+        $testPort.Connect("localhost", 3000)
+        $testPort.Close()
+        Write-Host "  [OK] Backend running on http://localhost:3000" -ForegroundColor Green
+        Write-Host "  [OK] Swagger docs at http://localhost:3000/api/docs" -ForegroundColor Green
+        break
+    } catch {
+        $retries++
+        if ($retries -le $maxRetries) {
+            Write-Host "  [RETRY] Backend not ready yet, waiting... ($retries/$maxRetries)" -ForegroundColor Yellow
+            Start-Sleep -Seconds 4
+        } else {
+            Write-Host "  [FAIL] Backend failed to start (check backend-error.log)" -ForegroundColor Red
+        }
+    }
+} while ($retries -le $maxRetries)
 
-# Start Frontend
+# Start Frontend - using cmd /c to avoid PowerShell npx.ps1 issues with Node.js v24
 Write-Host "Starting Frontend (port 5173)..." -ForegroundColor Yellow
-$frontend = Start-Process -FilePath "npx.cmd" -ArgumentList "vite --host 0.0.0.0 --port 5173" -WorkingDirectory $frontendDir -PassThru -NoNewWindow -RedirectStandardOutput "$frontendDir\frontend.log" -RedirectStandardError "$frontendDir\frontend-error.log"
-Start-Sleep -Seconds 4
+$frontend = Start-Process -FilePath "cmd.exe" -ArgumentList @('/c', 'npx', 'vite', '--host', '0.0.0.0', '--port', '5173') -WorkingDirectory $frontendDir -PassThru -NoNewWindow -RedirectStandardOutput "$frontendDir\frontend.log" -RedirectStandardError "$frontendDir\frontend-error.log"
+Start-Sleep -Seconds 6
 
 $testPort2 = New-Object System.Net.Sockets.TcpClient
 try {
@@ -54,7 +78,7 @@ try {
     $testPort2.Close()
     Write-Host "  [OK] Frontend running on http://localhost:5173" -ForegroundColor Green
 } catch {
-    Write-Host "  [FAIL] Frontend failed to start" -ForegroundColor Red
+    Write-Host "  [FAIL] Frontend failed to start (check frontend-error.log)" -ForegroundColor Red
 }
 
 Write-Host "============================================" -ForegroundColor Cyan

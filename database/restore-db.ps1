@@ -1,5 +1,5 @@
 # IMS Platform - PostgreSQL Restore Script
-# Usage: ./restore-db.ps1 -BackupFile "backups/ims_db_backup_YYYYMMDD_HHMMSS.sql"
+# Usage: ./restore-db.ps1 -BackupFile "backups/ims_db_backup_YYYYMMDD_HHMMSS.sql" [-Force]
 
 param(
     [Parameter(Mandatory = $true)]
@@ -8,13 +8,14 @@ param(
     [string]$DbUser = $env:DB_USERNAME,
     [string]$DbPassword = $env:DB_PASSWORD,
     [string]$DbHost = $env:DB_HOST,
-    [string]$DbPort = $env:DB_PORT
+    [string]$DbPort = $env:DB_PORT,
+    [switch]$Force
 )
 
 # Defaults
 if (-not $DbName) { $DbName = "ims_db" }
 if (-not $DbUser) { $DbUser = "postgres" }
-if (-not $DbPassword) { $DbPassword = "P@ssw0rd123" }
+if (-not $DbPassword) { Write-Host "ERROR: DB_PASSWORD environment variable is required" -ForegroundColor Red; exit 1 }
 if (-not $DbHost) { $DbHost = "localhost" }
 if (-not $DbPort) { $DbPort = "5432" }
 
@@ -25,16 +26,74 @@ if (-not (Test-Path $BackupFile)) {
     exit 1
 }
 
-Write-Host "WARNING: This will overwrite database '$DbName'. Are you sure?" -ForegroundColor Yellow
-$confirm = Read-Host "Type 'yes' to continue"
-if ($confirm -ne 'yes') {
-    Write-Host "Restore cancelled." -ForegroundColor Cyan
-    exit 0
+# Verify checksum if available
+$checksumFile = "$BackupFile.sha256"
+if (Test-Path $checksumFile) {
+    Write-Host "Verifying backup integrity (SHA-256)..." -ForegroundColor Cyan
+    $storedHash = (Get-Content $checksumFile).Trim()
+    $computedHash = (Get-FileHash -Path $BackupFile -Algorithm SHA256).Hash
+    if ($storedHash -ne $computedHash) {
+        Write-Host "ERROR: Backup file integrity check FAILED! The file may be corrupted." -ForegroundColor Red
+        Write-Host "  Stored hash:   $storedHash" -ForegroundColor Red
+        Write-Host "  Computed hash: $computedHash" -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "Integrity check passed!" -ForegroundColor Green
+} else {
+    Write-Host "WARNING: No checksum file found. Skipping integrity verification." -ForegroundColor Yellow
 }
 
-$psqlPath = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
-if (-not (Test-Path $psqlPath)) {
-    $psqlPath = "psql"
+# Check file size
+$fileInfo = Get-Item $BackupFile
+if ($fileInfo.Length -eq 0) {
+    Write-Host "ERROR: Backup file is empty" -ForegroundColor Red
+    exit 1
+}
+Write-Host "Backup file size: $('{0:N2}' -f ($fileInfo.Length / 1MB)) MB" -ForegroundColor Cyan
+
+# Validate it's a SQL dump
+$firstLine = Get-Content $BackupFile -TotalCount 1
+if ($firstLine -notmatch '^--') {
+    Write-Host "WARNING: File does not appear to be a valid SQL backup" -ForegroundColor Yellow
+}
+
+if (-not $Force) {
+    Write-Host "WARNING: This will overwrite database '$DbName'. All data will be lost." -ForegroundColor Yellow
+    $confirm = Read-Host "Type 'yes' to continue"
+    if ($confirm -ne 'yes') {
+        Write-Host "Restore cancelled." -ForegroundColor Cyan
+        Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+        exit 0
+    }
+}
+
+# Auto-detect psql path
+$psqlPath = "psql"
+$possiblePaths = @(
+    "C:\Program Files\PostgreSQL\18\bin\psql.exe",
+    "C:\Program Files\PostgreSQL\17\bin\psql.exe",
+    "C:\Program Files\PostgreSQL\16\bin\psql.exe",
+    "C:\Program Files\PostgreSQL\15\bin\psql.exe",
+    "$env:ProgramFiles\PostgreSQL\18\bin\psql.exe",
+    "$env:ProgramFiles\PostgreSQL\17\bin\psql.exe",
+    "${env:ProgramFiles(x86)}\PostgreSQL\18\bin\psql.exe",
+    "${env:ProgramFiles(x86)}\PostgreSQL\17\bin\psql.exe"
+)
+foreach ($p in $possiblePaths) {
+    if (Test-Path $p) { $psqlPath = $p; break }
+}
+
+# Verify psql availability
+try {
+    $null = Get-Command $psqlPath -ErrorAction Stop
+} catch {
+    try {
+        $null = Get-Command "psql" -ErrorAction Stop
+        $psqlPath = "psql"
+    } catch {
+        Write-Host "ERROR: psql not found. Please ensure PostgreSQL is installed and in PATH." -ForegroundColor Red
+        exit 1
+    }
 }
 
 Write-Host "Dropping and recreating database $DbName..." -ForegroundColor Cyan
@@ -42,15 +101,39 @@ Write-Host "Dropping and recreating database $DbName..." -ForegroundColor Cyan
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Failed to recreate database!" -ForegroundColor Red
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
     exit 1
 }
 
 Write-Host "Restoring from $BackupFile..." -ForegroundColor Cyan
-& $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName --file $BackupFile
+& $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName --file $BackupFile 2>&1
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "Restore completed successfully!" -ForegroundColor Green
+
+    # Post-restore: update certificate statuses
+    Write-Host "Updating certificate statuses..." -ForegroundColor Cyan
+    & $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName -c "UPDATE ""organization_certificates"" SET ""status"" = 'expired' WHERE ""status"" = 'active' AND ""expiryDate"" IS NOT NULL AND ""expiryDate"" < CURRENT_DATE;"
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Certificate statuses updated successfully!" -ForegroundColor Green
+    } else {
+        Write-Host "Warning: Failed to update certificate statuses" -ForegroundColor Yellow
+    }
+
+    # Post-restore: update NCR statuses past due
+    Write-Host "Updating overdue NCR statuses..." -ForegroundColor Cyan
+    & $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName -c "UPDATE ""ncrs"" SET ""status"" = 'overdue' WHERE ""status"" = 'open' AND ""dueDate"" IS NOT NULL AND ""dueDate"" < CURRENT_DATE;"
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "NCR statuses updated successfully!" -ForegroundColor Green
+    } else {
+        Write-Host "Warning: Failed to update NCR statuses" -ForegroundColor Yellow
+    }
 } else {
     Write-Host "Restore failed!" -ForegroundColor Red
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
     exit 1
 }
+
+Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue

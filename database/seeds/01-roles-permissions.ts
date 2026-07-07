@@ -11,9 +11,15 @@ export async function seedRolesPermissions(dataSource: DataSource) {
 
   const modules = [
     'audit', 'finding', 'ncr', 'capa', 'program', 'checklist',
-    'report', 'user', 'role', 'document', 'risk', 'system',
+    'report', 'user', 'role', 'document', 'risk', 'system', 'backup',
+    'auditor', 'management_review', 'dashboard', 'ai', 'integration',
+    'notification', 'audit_trail', 'supplier', 'customer_satisfaction',
+    'asset', 'meeting', 'training', 'ohs', 'privacy', 'workflow',
+    'department', 'site', 'project', 'organization', 'iso_standard',
+    'certificate', 'clause', 'knowledge', 'suggestion', 'approval',
+    'digital_signature', 'attachment', 'root_cause_analysis', 'settings',
   ];
-  const actions = ['create', 'read', 'update', 'delete', 'approve'];
+  const actions = ['read', 'write', 'delete'];
 
   const permissions: Permission[] = [];
   for (const module of modules) {
@@ -48,9 +54,14 @@ export async function seedRolesPermissions(dataSource: DataSource) {
     savedRoles.push(await roleRepo.save(role));
   }
 
+  const seedPassword = process.env.SEED_DEMO_PASSWORD;
+  if (!seedPassword || seedPassword.length < 8) {
+    throw new Error('SEED_DEMO_PASSWORD environment variable is required (min 8 chars). Run with: SEED_DEMO_PASSWORD=<strong-password> npm run seed');
+  }
+
   const adminUser = userRepo.create({
     email: 'admin@ims-system.com',
-    passwordHash: await bcrypt.hash('Admin@123', 12),
+    passwordHash: await bcrypt.hash(seedPassword, 12),
     firstName: 'System',
     lastName: 'Administrator',
     jobTitle: 'System Administrator',

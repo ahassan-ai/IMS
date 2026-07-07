@@ -58,7 +58,11 @@ export async function seedDemoData(dataSource: DataSource) {
   console.log('Created 3 sites');
 
   // 3. Additional Users
-  const pwdHash = await bcrypt.hash('Password@123', 12);
+  const seedPassword = process.env.SEED_DEMO_PASSWORD;
+  if (!seedPassword || seedPassword.length < 8) {
+    throw new Error('SEED_DEMO_PASSWORD environment variable is required (min 8 chars)');
+  }
+  const pwdHash = await bcrypt.hash(seedPassword, 12);
   const users = {
     qualityMgr: userRepo.create({
       email: 'quality.manager@ims-system.com',

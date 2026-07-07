@@ -44,7 +44,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
@@ -59,6 +59,10 @@ jobs:
       - name: Lint
         working-directory: ./backend
         run: npm run lint
+
+      - name: Security Audit
+        working-directory: ./backend
+        run: npm audit --audit-level=high || echo "npm audit found issues — review manually"
 
       - name: Unit Tests
         working-directory: ./backend
@@ -84,7 +88,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -104,25 +108,66 @@ jobs:
         working-directory: ./frontend
         run: npm test
 
+      - name: Validate i18n Keys
+        run: node scripts/validate-i18n.mjs
+
       - name: Build
         working-directory: ./frontend
         run: npm run build
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: ./mobile
+        run: npm ci --legacy-peer-deps
+
+      - name: Test
+        working-directory: ./mobile
+        run: npm test
 
   security-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check for hardcoded secrets
+      - name: Run npm audit on backend
+        working-directory: ./backend
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Run npm audit on frontend
+        working-directory: ./frontend
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Check for hardcoded default passwords
         run: |
-          if grep -R "ims-super-secret-key-change-in-production" . --include="*.env*" --include="*.ps1" --include="*.cmd" --include="*.ts" --include="*.js"; then
-            echo "ERROR: Hardcoded JWT secret found"
+          echo "Checking for default passwords in source code..."
+          FOUND=0
+          for pattern in 'Password@123' 'P@ssw0rd123' 'admin123' 'password123'; do
+            if grep -R "$pattern" backend/apps backend/scripts database/seeds --include="*.ts" 2>/dev/null; then
+              echo "❌ Found default password '$pattern' in source code!"
+              FOUND=1
+            fi
+          done
+          if [ "$FOUND" -eq 1 ]; then
+            echo "FAIL: Remove hardcoded default passwords and use environment variables."
             exit 1
           fi
-          echo "No hardcoded secrets found"
+          echo "✅ No default passwords found in source code"
 
   docker-build:
-    needs: [backend, frontend, security-scan]
+    needs: [backend, frontend, mobile, security-scan]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

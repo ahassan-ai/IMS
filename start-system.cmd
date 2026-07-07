@@ -8,7 +8,7 @@ SET DB_USERNAME=postgres
 SET DB_PASSWORD=P@ssw0rd123
 SET DB_DATABASE=ims_db
 SET CORS_ORIGINS=http://localhost:5173
-SET REDIS_URL=redis://localhost:6379
+REM SET REDIS_URL=redis://localhost:6379
 
 echo ============================================
 echo   IMS Platform - Starting All Services
@@ -20,7 +20,7 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":5173 "') do taskkill /PID %
 
 echo Starting Backend (port 3000)...
 cd /d "D:\Systems\ISO Systems\ims-platform\backend"
-start /B "IMS-Backend" cmd /c "node dist\apps\api\main.js > backend.log 2>&1"
+start /B "IMS-Backend" cmd /c "node dist\apps\api\apps\api\src\main.js > backend.log 2>&1"
 timeout /t 8 /nobreak >nul
 
 echo Starting Frontend (port 5173)...
