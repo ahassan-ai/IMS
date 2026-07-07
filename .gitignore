@@ -5,7 +5,10 @@ build/
 .env
 .env.local
 .env.*.local
-apps/api/.env
+.env.*
+apps/**/.env
+**/login.json
+**/login-body.json
 *.log
 uploads/
 coverage/
@@ -22,3 +25,20 @@ docker-compose.override.yml
 *.tgz
 backend/hash.txt
 backend/logs/
+
+# Runtime artifacts
+*.err
+*.pid
+*.bat
+backend/login_resp.txt
+backend/server_err.txt
+backend/server_out.txt
+frontend/vite-err.txt
+frontend/vite-out.txt
+backend/exports/
+
+# Temp/utility scripts
+backend/check-db.ts
+backend/fix-auth.ts
+backend/test-errors.ts
+backend/test_delete.mjs
