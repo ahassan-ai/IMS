@@ -96,8 +96,12 @@ try {
     }
 }
 
+# Terminate existing connections to the database
+Write-Host "Terminating existing connections to $DbName..." -ForegroundColor Cyan
+& $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname postgres -c "SELECT pg_terminate_backend(pg_stat_activity.pid) FROM pg_stat_activity WHERE pg_stat_activity.datname = '$DbName' AND pid <> pg_backend_pid();" 2>&1 | Out-Null
+
 Write-Host "Dropping and recreating database $DbName..." -ForegroundColor Cyan
-& $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname postgres -c "DROP DATABASE IF EXISTS $DbName; CREATE DATABASE $DbName;"
+& $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname postgres -c "DROP DATABASE IF EXISTS $DbName;" -c "CREATE DATABASE $DbName;"
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Failed to recreate database!" -ForegroundColor Red
@@ -113,7 +117,7 @@ if ($LASTEXITCODE -eq 0) {
 
     # Post-restore: update certificate statuses
     Write-Host "Updating certificate statuses..." -ForegroundColor Cyan
-    & $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName -c "UPDATE ""organization_certificates"" SET ""status"" = 'expired' WHERE ""status"" = 'active' AND ""expiryDate"" IS NOT NULL AND ""expiryDate"" < CURRENT_DATE;"
+    & $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName --% -c "UPDATE ""organization_certificates"" SET ""status"" = 'expired' WHERE ""status"" = 'active' AND ""expiryDate"" IS NOT NULL AND ""expiryDate""::date < CURRENT_DATE;"
 
     if ($LASTEXITCODE -eq 0) {
         Write-Host "Certificate statuses updated successfully!" -ForegroundColor Green
@@ -123,7 +127,7 @@ if ($LASTEXITCODE -eq 0) {
 
     # Post-restore: update NCR statuses past due
     Write-Host "Updating overdue NCR statuses..." -ForegroundColor Cyan
-    & $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName -c "UPDATE ""ncrs"" SET ""status"" = 'overdue' WHERE ""status"" = 'open' AND ""dueDate"" IS NOT NULL AND ""dueDate"" < CURRENT_DATE;"
+    & $psqlPath --host $DbHost --port $DbPort --username $DbUser --dbname $DbName --% -c "UPDATE ""ncrs"" SET ""status"" = 'overdue' WHERE ""status"" = 'open' AND ""dueDate"" IS NOT NULL AND ""dueDate""::date < CURRENT_DATE;"
 
     if ($LASTEXITCODE -eq 0) {
         Write-Host "NCR statuses updated successfully!" -ForegroundColor Green
